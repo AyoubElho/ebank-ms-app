@@ -1,20 +1,37 @@
-<div class="p-3">
-  <div class="card-body">
-    <input [(ngModel)]="query" type="text" class="form-control m-2" style="display: inline; width: 80%">
-    <button (click)="askAgentStream()" class="btn btn-primary" style="display: inline">
-      <i class="bi bi-search"></i>
-    </button>
-    @if (loadingService.isLoading()){
-      <div class="spinner-border text-primary" role="status">
-        <span class="visually-hidden">Loading...</span>
+<div class="container">
+  <div class="eb-page-header">
+    <div>
+      <h1 class="eb-page-title">Assistant IA</h1>
+      <p class="eb-page-subtitle">Interrogez les services E-Bank (clients, comptes, crédits) via <span class="eb-mono">ebank-boot</span>.</p>
+    </div>
+  </div>
+
+  <section class="eb-surface p-4 mb-4">
+    <form class="row g-2 align-items-center" (ngSubmit)="askAgentStream()">
+      <div class="col-md-9 col-lg-10">
+        <label class="visually-hidden" for="assistantQuery">Votre question</label>
+        <input id="assistantQuery" name="query" [(ngModel)]="query" type="text" class="form-control"
+               placeholder="Ex. Liste tous les comptes bancaires" required />
       </div>
+      <div class="col-md-3 col-lg-2">
+        <button type="submit" class="eb-btn-primary w-100" [disabled]="loadingService.isLoading()">
+          @if (loadingService.isLoading()) {
+            <span class="spinner-border spinner-border-sm me-1"></span>
+          }
+          Envoyer
+        </button>
+      </div>
+    </form>
+  </section>
+
+  @if (response$ | async; as resp) {
+    @if (resp.type === 'Response') {
+      <section class="eb-surface p-4">
+        <div class="small fw-semibold mb-2" style="color: var(--eb-ink-muted);">Réponse</div>
+        <div style="font-size: 0.9375rem; line-height: 1.6;">
+          <markdown [data]="resp.content"></markdown>
+        </div>
+      </section>
     }
-  </div>
-  <div class="card-body">
-    @if (response$ | async ; as resp){
-      @if (resp.type=='Response'){
-        <markdown [data]="resp.content"></markdown>
-      }
-    }
-  </div>
+  }
 </div>

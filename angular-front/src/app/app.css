@@ -1,0 +1,110 @@
+.eb-header {
+  background-color: var(--eb-surface);
+  border-bottom: 1px solid var(--eb-border);
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+}
+
+.eb-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: -0.02em;
+  color: var(--eb-ink);
+  text-decoration: none;
+  padding: 0.25rem 0;
+}
+
+.eb-brand-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 4px;
+  background-color: var(--eb-accent);
+  color: #ffffff;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.eb-nav-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--eb-ink-secondary);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  padding: 1rem 0.75rem;
+  white-space: nowrap;
+  transition: color 120ms ease;
+}
+
+.eb-nav-link:hover {
+  color: var(--eb-ink);
+}
+
+.eb-nav-link.active {
+  color: var(--eb-ink);
+}
+
+.eb-nav-link.active::after {
+  content: "";
+  position: absolute;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: 0;
+  height: 2px;
+  background-color: var(--eb-accent);
+}
+
+.eb-unread-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background-color: var(--eb-accent);
+  color: #ffffff;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.eb-user-meta {
+  font-size: 0.8125rem;
+  color: var(--eb-ink-secondary);
+  white-space: nowrap;
+}
+
+.eb-user-name {
+  font-weight: 600;
+  color: var(--eb-ink);
+}
+
+.eb-role-tag {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--eb-accent);
+  background: var(--eb-accent-soft);
+  padding: 0.12rem 0.45rem;
+  border-radius: var(--eb-radius-sm);
+}
+
+@media (max-width: 991.98px) {
+  .eb-nav-link {
+    padding: 0.6rem 0;
+  }
+  .eb-nav-link.active::after {
+    display: none;
+  }
+  .eb-nav-link.active {
+    color: var(--eb-accent);
+    font-weight: 600;
+  }
+}

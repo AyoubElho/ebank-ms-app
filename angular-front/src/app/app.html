@@ -1,40 +1,74 @@
-<nav class="navbar navbar-expand-lg bg-body-tertiary">
-  <div class="container-fluid">
-    <a class="navbar-brand" href="#">Navbar</a>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-    <div class="collapse navbar-collapse" id="navbarSupportedContent">
-      <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-        <li class="nav-item">
-          <a class="nav-link active" aria-current="page" href="#">Home</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" routerLink="/accounts">Accounts</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" routerLink="/bot">Bot </a>
-        </li>
-        <li class="nav-item dropdown">
-          <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-            Dropdown
-          </a>
-          <ul class="dropdown-menu">
-            <li><a class="dropdown-item" href="#">Action</a></li>
-            <li><a class="dropdown-item" href="#">Another action</a></li>
-            <li><hr class="dropdown-divider"></li>
-            <li><a class="dropdown-item" href="#">Something else here</a></li>
-          </ul>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link disabled" aria-disabled="true">Disabled</a>
-        </li>
-      </ul>
-      <form class="d-flex" role="search">
-        <input class="form-control me-2" type="search" placeholder="Search" aria-label="Search">
-        <button class="btn btn-outline-success" type="submit">Search</button>
-      </form>
+<header class="eb-header">
+  <nav class="navbar navbar-expand-lg py-0">
+    <div class="container">
+      <a class="eb-brand me-4" routerLink="/">
+        <span class="eb-brand-mark" aria-hidden="true">E</span>
+        <span>E-Bank</span>
+      </a>
+
+      <button class="navbar-toggler border-0 my-2" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-label="Menu">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse" id="mainNav">
+        <ul class="navbar-nav me-auto">
+          <li class="nav-item">
+            <a class="eb-nav-link" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Accueil</a>
+          </li>
+          @if (auth.isClient()) {
+            <li class="nav-item">
+              <a class="eb-nav-link" routerLink="/credits" routerLinkActive="active">Demandes de crédit</a>
+            </li>
+            <li class="nav-item">
+              <a class="eb-nav-link" routerLink="/telegram-link" routerLinkActive="active">Telegram</a>
+            </li>
+            <li class="nav-item">
+              <a class="eb-nav-link" routerLink="/notifications" routerLinkActive="active">
+                Notifications
+                @if (creditApi.unreadNotifications() > 0) {
+                  <span class="eb-unread-count">{{ creditApi.unreadNotifications() }}</span>
+                }
+              </a>
+            </li>
+          }
+          @if (auth.isConseiller()) {
+            <li class="nav-item">
+              <a class="eb-nav-link" routerLink="/advisor" routerLinkActive="active">Tableau de bord</a>
+            </li>
+            <li class="nav-item">
+              <a class="eb-nav-link" routerLink="/audit" routerLinkActive="active">Journal d'audit</a>
+            </li>
+          }
+          @if (auth.authenticated()) {
+            <li class="nav-item">
+              <a class="eb-nav-link" routerLink="/accounts" routerLinkActive="active">Comptes</a>
+            </li>
+            <li class="nav-item">
+              <a class="eb-nav-link" routerLink="/bot" routerLinkActive="active">Assistant</a>
+            </li>
+          }
+        </ul>
+
+        <div class="d-flex align-items-center gap-3 py-2 py-lg-0">
+          @if (auth.authenticated()) {
+            <div class="eb-user-meta d-flex align-items-center gap-2">
+              <span class="eb-user-name">{{ auth.username() }}</span>
+              <span class="eb-role-tag">{{ auth.roles()[0] || 'USER' }}</span>
+            </div>
+            <button class="eb-btn-secondary py-1 px-3" (click)="auth.logout()">
+              Déconnexion
+            </button>
+          } @else {
+            <button class="eb-btn-primary py-1 px-3" (click)="auth.login()">
+              Connexion
+            </button>
+          }
+        </div>
+      </div>
     </div>
-  </div>
-</nav>
-<router-outlet></router-outlet>
+  </nav>
+</header>
+
+<main class="py-4 py-md-5">
+  <router-outlet></router-outlet>
+</main>

@@ -1,3 +1,357 @@
-/* You can add global styles to this file, and also import other style files */
 @import "bootstrap/dist/css/bootstrap.min.css";
 @import "bootstrap-icons/font/bootstrap-icons.min.css";
+
+/* ==========================================================================
+   E-Bank Design System — Quiet Institutional Banking
+   One disciplined accent (#0f5c4a), hairline borders, sharp 6px radii,
+   tabular numerals for every amount, duration, counter, and timestamp.
+   ========================================================================== */
+:root {
+  --eb-bg: #f6f7f5;
+  --eb-surface: #ffffff;
+  --eb-surface-muted: #f0f2ef;
+  --eb-border: #d9dfd9;
+  --eb-border-strong: #bcc5bd;
+
+  --eb-ink: #111b19;
+  --eb-ink-secondary: #4a5753;
+  --eb-ink-muted: #6c7974;
+
+  --eb-accent: #0f5c4a;
+  --eb-accent-hover: #0a4537;
+  --eb-accent-soft: #e9f2ef;
+
+  --eb-status-pending: #8a5a00;
+  --eb-status-pending-bg: #fbf3e0;
+  --eb-status-accepted: #0f5c4a;
+  --eb-status-accepted-bg: #e7f3ee;
+  --eb-status-refused: #962b2b;
+  --eb-status-refused-bg: #fbeaea;
+
+  --eb-radius: 6px;
+  --eb-radius-sm: 4px;
+  --eb-font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --eb-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Map Bootstrap core tokens to the E-Bank system */
+  --bs-body-font-family: var(--eb-font-sans);
+  --bs-body-bg: var(--eb-bg);
+  --bs-body-color: var(--eb-ink);
+  --bs-border-color: var(--eb-border);
+  --bs-primary: var(--eb-accent);
+  --bs-primary-rgb: 15, 92, 74;
+  --bs-link-color: var(--eb-accent);
+  --bs-link-hover-color: var(--eb-accent-hover);
+  --bs-border-radius: var(--eb-radius);
+}
+
+html, body {
+  background-color: var(--eb-bg);
+  color: var(--eb-ink);
+  font-family: var(--eb-font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.eb-mono {
+  font-family: var(--eb-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.eb-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Structural surfaces: hairline edge, zero diffuse shadows */
+.eb-surface {
+  background: var(--eb-surface);
+  border: 1px solid var(--eb-border);
+  border-radius: var(--eb-radius);
+}
+
+.eb-surface-muted {
+  background: var(--eb-surface-muted);
+  border: 1px solid var(--eb-border);
+  border-radius: var(--eb-radius);
+}
+
+/* Page header rhythm */
+.eb-page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding-bottom: 1.25rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid var(--eb-border);
+}
+
+.eb-page-title {
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--eb-ink);
+  margin: 0;
+}
+
+.eb-page-subtitle {
+  font-size: 0.875rem;
+  color: var(--eb-ink-secondary);
+  margin: 0.25rem 0 0;
+}
+
+.eb-section-title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--eb-ink);
+  margin: 0;
+}
+
+/* Buttons aligned to sharp architectural radii */
+.eb-btn-primary {
+  background-color: var(--eb-accent);
+  border: 1px solid var(--eb-accent);
+  color: #ffffff;
+  font-weight: 500;
+  border-radius: var(--eb-radius-sm);
+  padding: 0.5rem 1.1rem;
+  font-size: 0.875rem;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.eb-btn-primary:hover,
+.eb-btn-primary:focus-visible {
+  background-color: var(--eb-accent-hover);
+  border-color: var(--eb-accent-hover);
+  color: #ffffff;
+}
+
+.eb-btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.eb-btn-secondary {
+  background-color: var(--eb-surface);
+  border: 1px solid var(--eb-border-strong);
+  color: var(--eb-ink);
+  font-weight: 500;
+  border-radius: var(--eb-radius-sm);
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.eb-btn-secondary:hover,
+.eb-btn-secondary:focus-visible {
+  background-color: var(--eb-surface-muted);
+  color: var(--eb-ink);
+}
+
+.eb-btn-danger-outline {
+  background-color: transparent;
+  border: 1px solid #d9b2b2;
+  color: var(--eb-status-refused);
+  font-weight: 500;
+  border-radius: var(--eb-radius-sm);
+  padding: 0.4rem 0.9rem;
+  font-size: 0.8125rem;
+}
+
+.eb-btn-danger-outline:hover {
+  background-color: var(--eb-status-refused-bg);
+  color: var(--eb-status-refused);
+}
+
+/* Status indicator: compact dot + honest label */
+.eb-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.18rem 0.55rem;
+  border-radius: var(--eb-radius-sm);
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.eb-status::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: currentColor;
+  flex-shrink: 0;
+}
+
+.eb-status-pending {
+  color: var(--eb-status-pending);
+  background-color: var(--eb-status-pending-bg);
+}
+
+.eb-status-accepted {
+  color: var(--eb-status-accepted);
+  background-color: var(--eb-status-accepted-bg);
+}
+
+.eb-status-refused {
+  color: var(--eb-status-refused);
+  background-color: var(--eb-status-refused-bg);
+}
+
+.eb-channel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--eb-ink-secondary);
+}
+
+/* Tables: crisp banking ledger density */
+.eb-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.eb-table thead th {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--eb-ink-muted);
+  text-align: left;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--eb-border);
+  background-color: var(--eb-surface-muted);
+  white-space: nowrap;
+}
+
+.eb-table tbody td {
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--eb-border);
+  vertical-align: middle;
+  color: var(--eb-ink);
+}
+
+.eb-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.eb-table tbody tr:hover td {
+  background-color: #fafbf9;
+}
+
+.eb-table .text-end {
+  text-align: right;
+}
+
+/* Horizontal KPI ledger strip (no pastel rainbow boxes) */
+.eb-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: var(--eb-surface);
+  border: 1px solid var(--eb-border);
+  border-radius: var(--eb-radius);
+  overflow: hidden;
+}
+
+.eb-kpi-cell {
+  padding: 1.1rem 1.25rem;
+  border-right: 1px solid var(--eb-border);
+}
+
+.eb-kpi-cell:last-child {
+  border-right: none;
+}
+
+.eb-kpi-label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--eb-ink-muted);
+  margin-bottom: 0.35rem;
+}
+
+.eb-kpi-value {
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--eb-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.eb-kpi-meta {
+  font-size: 0.75rem;
+  color: var(--eb-ink-secondary);
+  margin-top: 0.35rem;
+}
+
+@media (max-width: 767.98px) {
+  .eb-kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .eb-kpi-cell:nth-child(2n) {
+    border-right: none;
+  }
+  .eb-kpi-cell:nth-child(-n+2) {
+    border-bottom: 1px solid var(--eb-border);
+  }
+}
+
+/* Notices: restrained hairline tint */
+.eb-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--eb-radius);
+  font-size: 0.875rem;
+  border: 1px solid var(--eb-border);
+  background: var(--eb-surface);
+}
+
+.eb-notice-success {
+  border-color: #b7d7cc;
+  background: var(--eb-status-accepted-bg);
+  color: var(--eb-status-accepted);
+}
+
+.eb-notice-error {
+  border-color: #e4bebe;
+  background: var(--eb-status-refused-bg);
+  color: var(--eb-status-refused);
+}
+
+.eb-notice-pending {
+  border-color: #e5d2a7;
+  background: var(--eb-status-pending-bg);
+  color: var(--eb-status-pending);
+}
+
+/* Forms */
+.form-control, .form-select {
+  border-color: var(--eb-border-strong);
+  border-radius: var(--eb-radius-sm);
+  font-size: 0.875rem;
+  color: var(--eb-ink);
+}
+
+.form-control:focus, .form-select:focus {
+  border-color: var(--eb-accent);
+  box-shadow: 0 0 0 0.15rem rgba(15, 92, 74, 0.16);
+}
+
+.form-label {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--eb-ink-secondary);
+  margin-bottom: 0.35rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

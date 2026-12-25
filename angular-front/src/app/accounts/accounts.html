@@ -1,67 +1,64 @@
-<div class="container mt-5">
-  <h2 class="mb-4">Bank Accounts</h2>
-  @if (loadService.isLoading()){
-    <div class="spinner-border text-primary" role="status">
-      <span class="visually-hidden">Loading...</span>
+<div class="container">
+  <div class="eb-page-header">
+    <div>
+      <h1 class="eb-page-title">Comptes bancaires</h1>
+      <p class="eb-page-subtitle">Liste des comptes enregistrés dans <span class="eb-mono">ebank-service</span>.</p>
     </div>
-  }
+    @if (loadService.isLoading()) {
+      <span class="small" style="color: var(--eb-ink-muted);">
+        <span class="spinner-border spinner-border-sm me-1" role="status"></span>Chargement...
+      </span>
+    }
+  </div>
+
   @if (accounts$ | async; as state) {
-
     @if (state.status === 0) {
-      <div class="table-responsive">
-        <table class="table table-bordered table-striped table-hover shadow-sm">
-          <thead class="table-dark">
-          <tr>
-            <th>ID</th>
-            <th>Created At</th>
-            <th>Balance</th>
-            <th>Type</th>
-            <th>Customer ID</th>
-          </tr>
-          </thead>
-
-          <tbody>
-            @for (account of state.accounts ?? []; track account.id) {
+      <section class="eb-surface overflow-hidden">
+        <div class="table-responsive">
+          <table class="eb-table">
+            <thead>
               <tr>
-                <td>{{ account.id }}</td>
-
-                <td>
-                  {{ account.createdAt | date:'dd/MM/yyyy HH:mm:ss' }}
-                </td>
-
-                <td class="text-success fw-bold">
-                  {{ account.balance | number:'1.2-2' }} MAD
-                </td>
-
-                <td>
-                  <span
-                    class="badge"
-                    [class.bg-success]="account.type === 'SAVINGS-ACCOUNT'"
-                    [class.bg-primary]="account.type === 'CURRENT-ACCOUNT'">
-                    {{ account.type }}
-                  </span>
-                </td>
-
-                <td>{{ account.customerId }}</td>
+                <th>Identifiant</th>
+                <th>Type</th>
+                <th>Client</th>
+                <th class="text-end">Solde</th>
+                <th>Créé le</th>
               </tr>
-            } @empty {
-              <tr>
-                <td colspan="5" class="text-center py-4">
-                  No accounts found.
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              @for (account of state.accounts ?? []; track account.id) {
+                <tr>
+                  <td class="eb-mono small">{{ account.id }}</td>
+                  <td>
+                    <span class="eb-status"
+                          [class.eb-status-accepted]="account.type === 'SAVINGS-ACCOUNT'"
+                          [class.eb-status-pending]="account.type !== 'SAVINGS-ACCOUNT'">
+                      {{ account.type }}
+                    </span>
+                  </td>
+                  <td class="eb-num">{{ account.customerId }}</td>
+                  <td class="text-end eb-num fw-medium">{{ account.balance | number:'1.2-2' }} DH</td>
+                  <td class="small eb-num" style="color: var(--eb-ink-secondary);">
+                    {{ account.createdAt | date:'dd/MM/yyyy HH:mm:ss' }}
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5" class="text-center py-5" style="color: var(--eb-ink-muted);">
+                    Aucun compte bancaire trouvé.
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
     }
 
     @if (state.status === 1) {
-      <div class="alert alert-danger" role="alert">
-        <strong>Error loading accounts:</strong>
-        {{ state.errorMessage || 'An unexpected error occurred.' }}
+      <div class="eb-notice eb-notice-error" role="alert">
+        <span><strong>Erreur :</strong> {{ state.errorMessage || 'Une erreur inattendue est survenue.' }}</span>
       </div>
     }
-
   }
 </div>
