@@ -15,6 +15,62 @@ services:
     networks:
       - ebank-net
 
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.1.0
+    container_name: keycloak
+    command: start-dev --import-realm
+    restart: on-failure
+    ports:
+      - "8080:8080"
+    environment:
+      - KC_BOOTSTRAP_ADMIN_USERNAME=${KEYCLOAK_ADMIN:-admin}
+      - KC_BOOTSTRAP_ADMIN_PASSWORD=${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      - KC_HTTP_ENABLED=true
+      - KC_HOSTNAME_STRICT=false
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import:ro
+    networks:
+      - ebank-net
+
+  kafka:
+    image: apache/kafka:3.9.0
+    container_name: kafka
+    restart: on-failure
+    ports:
+      - "9094:9094"
+    environment:
+      - KAFKA_NODE_ID=1
+      - KAFKA_PROCESS_ROLES=broker,controller
+      - KAFKA_LISTENERS=PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:9094
+      - KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://kafka:9092,EXTERNAL://localhost:9094
+      - KAFKA_CONTROLLER_LISTENER_NAMES=CONTROLLER
+      - KAFKA_LISTENER_SECURITY_PROTOCOL_MAP=CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+      - KAFKA_CONTROLLER_QUORUM_VOTERS=1@kafka:9093
+      - KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=1
+      - KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR=1
+      - KAFKA_TRANSACTION_STATE_LOG_MIN_ISR=1
+      - KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS=0
+      - KAFKA_AUTO_CREATE_TOPICS_ENABLE=true
+      - CLUSTER_ID=MkU3OEVBNTcwNTJENDM2Qk
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    networks:
+      - ebank-net
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: ebank-kafka-ui
+    restart: on-failure
+    ports:
+      - "8085:8080"
+    environment:
+      - KAFKA_CLUSTERS_0_NAME=ebank-local
+      - KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS=kafka:9092
+    depends_on:
+      - kafka
+    networks:
+      - ebank-net
+
   customer-ms:
     build:
       context: ./customer-ms
@@ -28,8 +84,12 @@ services:
       - SERVER_PORT=8087
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-service:8761/eureka/
       - SPRING_CLOUD_DISCOVERY_ENABLED=true
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI=http://keycloak:8080/realms/ebank-realm/protocol/openid-connect/certs
+      - APP_SECURITY_ALLOWED_ISSUERS=http://localhost:8080/realms/ebank-realm,http://keycloak:8080/realms/ebank-realm
+      - APP_INTERNAL_MCP_KEY=${INTERNAL_MCP_KEY:-ebank-internal-mcp-secret-2026}
     depends_on:
       - discovery-service
+      - keycloak
     networks:
       - ebank-net
 
@@ -46,8 +106,91 @@ services:
       - SERVER_PORT=8081
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-service:8761/eureka/
       - SPRING_CLOUD_DISCOVERY_ENABLED=true
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI=http://keycloak:8080/realms/ebank-realm/protocol/openid-connect/certs
+      - APP_SECURITY_ALLOWED_ISSUERS=http://localhost:8080/realms/ebank-realm,http://keycloak:8080/realms/ebank-realm
+      - APP_INTERNAL_MCP_KEY=${INTERNAL_MCP_KEY:-ebank-internal-mcp-secret-2026}
     depends_on:
       - discovery-service
+      - keycloak
+    networks:
+      - ebank-net
+
+  credit-service:
+    build:
+      context: ./credit-service
+      dockerfile: Dockerfile
+    container_name: credit-service
+    restart: on-failure
+    ports:
+      - "8088:8088"
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - SERVER_PORT=8088
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-service:8761/eureka/
+      - SPRING_CLOUD_DISCOVERY_ENABLED=true
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI=http://keycloak:8080/realms/ebank-realm/protocol/openid-connect/certs
+      - APP_SECURITY_ALLOWED_ISSUERS=http://localhost:8080/realms/ebank-realm,http://keycloak:8080/realms/ebank-realm
+      - APP_INTERNAL_MCP_KEY=${INTERNAL_MCP_KEY:-ebank-internal-mcp-secret-2026}
+      - SPRING_DATASOURCE_URL=jdbc:h2:file:/app/data/creditdb;AUTO_SERVER=FALSE
+    volumes:
+      - credit-data:/app/data
+    depends_on:
+      - discovery-service
+      - kafka
+      - keycloak
+    networks:
+      - ebank-net
+
+  notification-service:
+    build:
+      context: ./notification-service
+      dockerfile: Dockerfile
+    container_name: notification-service
+    restart: on-failure
+    ports:
+      - "8089:8089"
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - SERVER_PORT=8089
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-service:8761/eureka/
+      - SPRING_CLOUD_DISCOVERY_ENABLED=true
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI=http://keycloak:8080/realms/ebank-realm/protocol/openid-connect/certs
+      - APP_SECURITY_ALLOWED_ISSUERS=http://localhost:8080/realms/ebank-realm,http://keycloak:8080/realms/ebank-realm
+      - SPRING_DATASOURCE_URL=jdbc:h2:file:/app/data/notificationdb;AUTO_SERVER=FALSE
+    volumes:
+      - notification-data:/app/data
+    depends_on:
+      - discovery-service
+      - kafka
+      - keycloak
+    networks:
+      - ebank-net
+
+  audit-service:
+    build:
+      context: ./audit-service
+      dockerfile: Dockerfile
+    container_name: audit-service
+    restart: on-failure
+    ports:
+      - "8086:8086"
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - SERVER_PORT=8086
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-service:8761/eureka/
+      - SPRING_CLOUD_DISCOVERY_ENABLED=true
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI=http://keycloak:8080/realms/ebank-realm/protocol/openid-connect/certs
+      - APP_SECURITY_ALLOWED_ISSUERS=http://localhost:8080/realms/ebank-realm,http://keycloak:8080/realms/ebank-realm
+      - SPRING_DATASOURCE_URL=jdbc:h2:file:/app/data/auditdb;AUTO_SERVER=FALSE
+    volumes:
+      - audit-data:/app/data
+    depends_on:
+      - discovery-service
+      - kafka
+      - keycloak
     networks:
       - ebank-net
 
@@ -66,12 +209,18 @@ services:
       - SPRING_CLOUD_DISCOVERY_ENABLED=true
       - SPRING_AI_MCP_CLIENT_STREAMABLE_HTTP_CONNECTIONS_CUSTOMER_URL=http://customer-ms:8087/mcp
       - SPRING_AI_MCP_CLIENT_STREAMABLE_HTTP_CONNECTIONS_BANKACCOUNT_URL=http://ebank-service:8081/mcp
+      - SPRING_AI_MCP_CLIENT_STREAMABLE_HTTP_CONNECTIONS_CREDIT_URL=http://credit-service:8088/mcp
+      - APP_CREDIT_SERVICE_URL=http://credit-service:8088
+      - APP_INTERNAL_MCP_KEY=${INTERNAL_MCP_KEY:-ebank-internal-mcp-secret-2026}
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI=http://keycloak:8080/realms/ebank-realm/protocol/openid-connect/certs
+      - APP_SECURITY_ALLOWED_ISSUERS=http://localhost:8080/realms/ebank-realm,http://keycloak:8080/realms/ebank-realm
       - GROQ_API_KEY=${GROQ_API_KEY:-dummy_key}
       - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-dummy_token}
     depends_on:
       - discovery-service
       - customer-ms
       - ebank-service
+      - credit-service
     networks:
       - ebank-net
 
@@ -103,8 +252,15 @@ services:
       - "80:80"
     depends_on:
       - gateway-service
+      - keycloak
     networks:
       - ebank-net
+
+volumes:
+  kafka-data:
+  credit-data:
+  notification-data:
+  audit-data:
 
 networks:
   ebank-net:

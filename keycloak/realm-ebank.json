@@ -1,0 +1,110 @@
+{
+  "id": "ebank-realm",
+  "realm": "ebank-realm",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": false,
+  "editUsernameAllowed": false,
+  "accessTokenLifespan": 1800,
+  "roles": {
+    "realm": [
+      {
+        "name": "CLIENT",
+        "description": "Client E-Bank pouvant déposer et suivre ses propres demandes de crédit"
+      },
+      {
+        "name": "CONSEILLER",
+        "description": "Conseiller E-Bank pouvant consulter et traiter toutes les demandes, voir le tableau de bord et le journal d'audit"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "ebank-angular",
+      "name": "E-Bank Angular Frontend",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "protocol": "openid-connect",
+      "rootUrl": "http://localhost",
+      "baseUrl": "http://localhost",
+      "redirectUris": [
+        "http://localhost/*",
+        "http://localhost:80/*",
+        "http://localhost:4200/*"
+      ],
+      "webOrigins": [
+        "http://localhost",
+        "http://localhost:80",
+        "http://localhost:4200",
+        "+"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost/*##http://localhost:4200/*"
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "ayoub",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Ayoub",
+      "lastName": "El Amrani",
+      "email": "ayoub@gmail.com",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "ayoub123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "CLIENT"
+      ]
+    },
+    {
+      "username": "saad",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Saad",
+      "lastName": "Bennani",
+      "email": "saad@gmail.com",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "saad123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "CLIENT"
+      ]
+    },
+    {
+      "username": "conseiller",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Sara",
+      "lastName": "Tazi",
+      "email": "conseiller@ebank.ma",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "conseiller123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "CONSEILLER"
+      ]
+    }
+  ]
+}
