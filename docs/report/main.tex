@@ -65,8 +65,8 @@
 \usepackage{tabularx}
 \usepackage{array}
 \usepackage{enumitem}
-\setlist[itemize]{leftmargin=1.4em,itemsep=2pt,topsep=3pt}
-\setlist[enumerate]{leftmargin=1.6em,itemsep=2pt,topsep=3pt}
+\setlist[itemize]{leftmargin=1.4em,itemsep=1pt,topsep=2pt}
+\setlist[enumerate]{leftmargin=1.6em,itemsep=1pt,topsep=2pt}
 
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta,fit,backgrounds,shapes.geometric,calc}
@@ -173,7 +173,7 @@
 
     \vspace{2.8cm}
     \begin{center}
-      {\small\bfseries\textcolor{ebPrimary}{\MakeUppercase{Rapport de projet — Travail complémentaire en groupe}}}\\[14pt]
+      {\small\bfseries\textcolor{ebPrimary}{\MakeUppercase{Rapport de projet — Travail complémentaire individuel}}}\\[14pt]
       \rule{\textwidth}{0.6pt}\\[14pt]
       {\fontsize{22}{28}\selectfont\bfseries\textcolor{ebInk}{Conception et réalisation d'un système sécurisé de gestion des demandes de crédit}}\\[14pt]
       \rule{\textwidth}{0.6pt}\\[14pt]
@@ -253,7 +253,7 @@ Le périmètre retenu couvre intégralement le socle commun obligatoire et une e
 \end{itemize}
 
 \section{Organisation du rapport}
-La suite de ce document s'articule autour de cinq chapitres. Le \textbf{chapitre~2} détaille l'analyse des besoins et la conception (cas d'utilisation, architecture, diagrammes de séquence, modèle de données et flux Kafka). Le \textbf{chapitre~3} décrit les choix et détails de réalisation technique, y compris une analyse critique de la publication transactionnelle. Le \textbf{chapitre~4} présente l'extension \textit{Journal d'audit}. Le \textbf{chapitre~5} illustre les interfaces réalisées et la démonstration multi-canal. Enfin, le \textbf{chapitre~6} rassemble les tests effectués, leurs résultats réels ainsi que les vérifications complémentaires à prévoir, avant de conclure sur les perspectives d'évolution.
+La suite de ce document s'articule autour de cinq chapitres. Le \textbf{chapitre~2} formalise l'analyse des besoins et la conception (diagramme de cas d'utilisation UML, architecture globale, diagrammes de séquence, modèle de données et flux Kafka). Le \textbf{chapitre~3} expose la réalisation technique, les mécanismes de sécurité ainsi qu'une analyse critique de la publication post-commit. Le \textbf{chapitre~4} détaille l'extension \textit{Journal d'audit}. Le \textbf{chapitre~5} présente les interfaces réalisées et la démonstration multi-canal. Enfin, le \textbf{chapitre~6} synthétise les résultats de tests et les limites de validation identifiées, avant la conclusion et les perspectives d'évolution.
 
 % ============================================================================
 % CHAPITRE 2 : ANALYSE ET CONCEPTION
@@ -292,132 +292,184 @@ Les fonctionnalités attendues se répartissent selon deux rôles métier princi
 \end{itemize}
 
 \section{Diagramme de cas d'utilisation}
-La figure~\ref{fig:usecase} synthétise les interactions entre les acteurs (\textit{Client}, \textit{Conseiller}, \textit{Keycloak}, \textit{Apache Kafka}) et les cas d'utilisation du système.
-
-\begin{figure}[H]
-  \centering
-  \resizebox{0.98\textwidth}{!}{%
-  \begin{tikzpicture}[
-    actor/.style={draw=ebPrimaryDark, fill=ebSoft, rounded corners=2pt, font=\footnotesize\bfseries,
-      minimum width=2.2cm, minimum height=0.8cm, align=center},
-    uc/.style={ellipse, draw=ebPrimary, fill=white, line width=0.75pt, font=\scriptsize,
-      align=center, minimum width=3.4cm, minimum height=0.85cm, inner sep=3pt},
-    sys/.style={draw=ebBorder, dashed, line width=0.9pt, rounded corners=4pt, fill=ebBg},
-    edge/.style={-{Stealth[length=2mm]}, line width=0.65pt, color=ebInk},
-    inc/.style={-{Stealth[length=2mm]}, dashed, line width=0.6pt, color=ebMuted}
-  ]
-    % Acteurs gauche
-    \node[actor] (client) at (0, 2.2) {Client\\{\scriptsize (\texttt{ROLE\_CLIENT})}};
-    \node[actor] (advisor) at (0, -2.2) {Conseiller\\{\scriptsize (\texttt{ROLE\_CONSEILLER})}};
-
-    % Cas d'utilisation
-    \node[uc] (uc_auth) at (5.3, 4.3) {S'authentifier\\(Keycloak OIDC)};
-    \node[uc] (uc_dep_ang) at (5.3, 3.0) {Déposer une demande\\(Angular)};
-    \node[uc] (uc_link) at (5.3, 1.7) {Associer compte\\Telegram (\texttt{/link})};
-    \node[uc] (uc_dep_tg) at (9.6, 1.7) {Déposer / suivre\\via Telegram (MCP)};
-    \node[uc] (uc_my) at (5.3, 0.4) {Consulter ses\\propres demandes};
-    \node[uc] (uc_notif) at (9.6, 0.4) {Consulter et lire\\ses notifications};
-
-    \node[uc] (uc_dash) at (5.3, -1.2) {Consulter tableau\\de bord et filtres};
-    \node[uc] (uc_dec) at (5.3, -2.5) {Accepter / refuser\\avec motif};
-    \node[uc] (uc_audit) at (5.3, -3.8) {Consulter le journal\\d'audit par référence};
-    \node[uc] (uc_pub) at (9.6, -2.5) {Publier / consommer\\événements Kafka};
-
-    % Cadre systeme
-    \begin{scope}[on background layer]
-      \node[sys, fit=(uc_auth)(uc_dep_tg)(uc_audit)(uc_pub), inner sep=14pt,
-        label={[font=\footnotesize\bfseries\color{ebPrimaryDark}]above:Système E-Bank Crédit}] {};
-    \end{scope}
-
-    % Acteurs droite
-    \node[actor] (kc) at (13.6, 3.4) {Keycloak\\{\scriptsize OAuth 2.0 / OIDC}};
-    \node[actor] (kf) at (13.6, -2.5) {Apache Kafka\\{\scriptsize \texttt{credit-events}}};
-
-    % Liens Client
-    \draw[edge] (client) -- (uc_auth);
-    \draw[edge] (client) -- (uc_dep_ang);
-    \draw[edge] (client) -- (uc_link);
-    \draw[edge] (client) -- (uc_my);
-    \draw[edge] (client.east) to[out=-10,in=185] (uc_notif.west);
-    \draw[inc] (uc_dep_tg) -- node[above,font=\tiny]{\guillemotleft include\guillemotright} (uc_link);
-
-    % Liens Conseiller
-    \draw[edge] (advisor.north east) -- (uc_auth.south west);
-    \draw[edge] (advisor) -- (uc_dash);
-    \draw[edge] (advisor) -- (uc_dec);
-    \draw[edge] (advisor) -- (uc_audit);
-
-    % Liens systemes externes
-    \draw[edge] (uc_auth) -- (kc);
-    \draw[inc] (uc_dep_ang.east) -| node[pos=0.25,above,font=\tiny]{\guillemotleft trigger\guillemotright} (uc_pub.north);
-    \draw[inc] (uc_dep_tg.south) -- (uc_pub.north);
-    \draw[inc] (uc_dec) -- node[above,font=\tiny]{\guillemotleft trigger\guillemotright} (uc_pub);
-    \draw[edge] (uc_pub) -- (kf);
-    \draw[inc] (uc_pub.north west) -- (uc_notif.south);
-    \draw[inc] (uc_pub.south west) -- (uc_audit.east);
-  \end{tikzpicture}%
-  }
-  \caption{Diagramme de cas d'utilisation du module de gestion des demandes de crédit.}
-  \label{fig:usecase}
-\end{figure}
-
-\section{Architecture globale des microservices}
-L'architecture déployée (figure~\ref{fig:arch}) regroupe 12 conteneurs sur le réseau Docker \texttt{ebank-net}. L'API Gateway assure le routage dynamique via Eureka et bloque l'accès public aux endpoints MCP et internes. Tous les microservices métier valident les jetons JWT émis par Keycloak.
+La figure~\ref{fig:usecase} représente le diagramme de cas d'utilisation UML du module de gestion des demandes de crédit. Les acteurs principaux (\textit{Client}, \textit{Conseiller}) figurent à gauche, tandis que les systèmes externes (\textit{Keycloak} et \textit{Apache Kafka}) sont placés en acteurs secondaires à droite. Les associations simples relient les acteurs à leurs cas d'utilisation ; la relation \guillemotleft include\guillemotright\ traduit le prérequis obligatoire de liaison du compte Telegram avant tout dépôt ou suivi via MCP.
 
 \begin{figure}[H]
   \centering
   \resizebox{\textwidth}{!}{%
   \begin{tikzpicture}[
-    box/.style={draw=ebBorder, line width=0.75pt, fill=white, rounded corners=2pt,
-      align=center, font=\scriptsize, inner sep=5pt, minimum width=2.55cm, minimum height=0.95cm},
-    accent/.style={draw=ebPrimary, line width=0.95pt, fill=ebSoft, rounded corners=2pt,
-      align=center, font=\scriptsize\bfseries, inner sep=5pt, minimum width=2.65cm, minimum height=0.95cm},
-    broker/.style={draw=ebAmber, line width=0.95pt, fill=ebAmberBg, rounded corners=2pt,
-      align=center, font=\scriptsize\bfseries, inner sep=5pt, minimum width=2.8cm, minimum height=1.05cm},
-    arr/.style={-{Stealth[length=2.2mm]}, line width=0.7pt, color=ebInk},
-    karr/.style={-{Stealth[length=2.2mm]}, line width=0.8pt, color=ebAmber},
-    sarr/.style={-{Stealth[length=2mm]}, line width=0.65pt, dashed, color=ebPrimary}
+    uc/.style={ellipse, draw=ebPrimary, fill=white, line width=0.8pt, font=\footnotesize,
+      align=center, minimum width=3.9cm, minimum height=0.95cm, inner sep=3pt},
+    secactor/.style={draw=ebPrimaryDark, fill=ebSoft, rounded corners=2pt, font=\footnotesize,
+      align=center, minimum width=2.7cm, minimum height=1.0cm, line width=0.8pt},
+    sysbox/.style={draw=ebBorder, dashed, line width=0.95pt, rounded corners=4pt, fill=ebBg},
+    assoc/.style={line width=0.75pt, color=ebInk},
+    inc/.style={-{Stealth[length=2.2mm]}, dashed, line width=0.7pt, color=ebPrimaryDark}
   ]
-    % Clients
-    \node[box] (web) at (0, 1.8) {Client / Conseiller\\{\tiny Navigateur Web}};
-    \node[box] (tg) at (0, -1.6) {Client\\{\tiny App Telegram}};
+    % Macro bonhomme UML
+    \newcommand{\umlactor}[3]{%
+      \begin{scope}[shift={(#1,#2)}]
+        \draw[line width=0.9pt, color=ebPrimaryDark, fill=ebSoft] (0,0.45) circle (0.22);
+        \draw[line width=0.9pt, color=ebPrimaryDark] (0,0.23) -- (0,-0.32);
+        \draw[line width=0.9pt, color=ebPrimaryDark] (-0.32,0.02) -- (0.32,0.02);
+        \draw[line width=0.9pt, color=ebPrimaryDark] (0,-0.32) -- (-0.28,-0.75);
+        \draw[line width=0.9pt, color=ebPrimaryDark] (0,-0.32) -- (0.28,-0.75);
+        \node[font=\footnotesize\bfseries, align=center, anchor=north] at (0,-0.82) {#3};
+      \end{scope}
+    }
 
-    % Edge
-    \node[accent] (front) at (3.6, 1.8) {\texttt{angular-front}\\{\tiny Angular 22 + Nginx (:80)}};
-    \node[accent] (gw) at (7.1, 1.8) {\texttt{gateway-service}\\{\tiny :9999 (bloque \texttt{/mcp})}};
-    \node[box] (eureka) at (7.1, 3.6) {\texttt{discovery-service}\\{\tiny Eureka Server (:8761)}};
+    % Acteurs principaux
+    \umlactor{0}{2.4}{Client\\{\scriptsize\texttt{ROLE\_CLIENT}}}
+    \umlactor{0}{-2.6}{Conseiller\\{\scriptsize\texttt{ROLE\_CONSEILLER}}}
+    \coordinate (cli) at (0.45, 2.35);
+    \coordinate (adv) at (0.45, -2.65);
 
-    % Auth
-    \node[accent] (kc) at (3.6, 3.6) {\texttt{keycloak}\\{\tiny \texttt{ebank-realm} (:8080)}};
+    % Cas d'utilisation - colonne gauche (interactions directes)
+    \node[uc] (u_auth) at (5.4, 4.9) {S'authentifier\\(OIDC / PKCE)};
+    \node[uc] (u_dep_ang) at (5.4, 3.6) {Déposer une demande\\(Angular)};
+    \node[uc] (u_link) at (5.4, 2.3) {Associer son compte\\Telegram (\texttt{/link})};
+    \node[uc] (u_my) at (5.4, 1.0) {Consulter ses propres\\demandes};
+    \node[uc] (u_notif) at (5.4, -0.3) {Consulter et lire\\ses notifications};
 
-    % Bot
-    \node[box] (bot) at (3.6, -1.6) {\texttt{ebank-boot}\\{\tiny Spring AI + MCP Client (:8090)}};
+    \node[uc] (u_dash) at (5.4, -1.9) {Consulter le tableau\\de bord et filtres};
+    \node[uc] (u_dec) at (5.4, -3.2) {Accepter ou refuser\\avec motif};
+    \node[uc] (u_audit) at (5.4, -4.5) {Consulter le journal\\d'audit par référence};
 
-    % Core MS
-    \node[accent] (credit) at (10.9, 0.3) {\texttt{credit-service}\\{\tiny REST + MCP + H2 (:8088)}};
-    \node[box] (legacy) at (10.9, 2.3) {\texttt{ebank-service} (:8081)\\\texttt{customer-ms} (:8087)};
+    % Cas d'utilisation - colonne droite (via MCP / event)
+    \node[uc] (u_dep_tg) at (10.5, 2.3) {Déposer ou suivre\\via Telegram (MCP)};
+    \node[uc] (u_replay) at (10.5, -3.2) {Rejouer un événement\\de crédit};
 
-    % Kafka + consumers
-    \node[broker] (kafka) at (14.8, 0.3) {Apache Kafka (KRaft)\\{\tiny Topic \texttt{credit-events} (:9094)}\\{\tiny Clé = \texttt{reference}}};
-    \node[box] (notif) at (14.8, -1.6) {\texttt{notification-service}\\{\tiny \texttt{notification-group} (:8089)}};
-    \node[box] (audit) at (14.8, 2.3) {\texttt{audit-service} (Ext.)\\{\tiny \texttt{audit-group} (:8086)}};
+    % Cadre systeme
+    \begin{scope}[on background layer]
+      \node[sysbox, fit=(u_auth)(u_dep_tg)(u_audit)(u_replay), inner sep=15pt,
+        label={[font=\small\bfseries\color{ebPrimaryDark}]above:Système E-Bank — Gestion des demandes de crédit}] {};
+    \end{scope}
 
-    % Flux
-    \draw[arr] (web) -- (front);
-    \draw[sarr] (web.north) |- node[pos=0.72,above,font=\tiny]{OIDC PKCE} (kc.west);
-    \draw[arr] (front) -- node[above,font=\tiny]{Bearer JWT} (gw);
-    \draw[arr] (gw.east) -- ++(0.35,0) |- (credit.west);
-    \draw[arr] (gw.east) -- ++(0.35,0) |- (legacy.west);
-    \draw[sarr] (gw) -- (eureka);
-    \draw[arr] (tg) -- node[above,font=\tiny]{Polling} (bot);
-    \draw[arr] (bot.east) -| node[pos=0.28,below,font=\tiny]{MCP Streamable HTTP + \texttt{/internal/bind}} (credit.south);
-    \draw[sarr] (kc.east) -- ++(0.4,0) |- node[pos=0.8,above,font=\tiny]{JWK Set} (legacy.north);
-    \draw[karr] (credit) -- node[above,font=\tiny]{\texttt{afterCommit}} (kafka);
-    \draw[karr] (kafka) -- node[right,font=\tiny]{\texttt{CREDIT\_DECIDED}} (notif);
-    \draw[karr] (kafka) -- node[right,font=\tiny]{CREATED / DECIDED} (audit);
+    % Acteurs secondaires
+    \node[secactor] (kc) at (15.1, 4.9) {{\scriptsize\guillemotleft system\guillemotright}\\\textbf{Keycloak}\\{\scriptsize\texttt{ebank-realm}}};
+    \node[secactor] (kf) at (15.1, -1.75) {{\scriptsize\guillemotleft system\guillemotright}\\\textbf{Apache Kafka}\\{\scriptsize\texttt{credit-events}}};
+
+    % Associations Client (sans croisement)
+    \draw[assoc] (cli) -- (u_auth.west);
+    \draw[assoc] (cli) -- (u_dep_ang.west);
+    \draw[assoc] (cli) -- (u_link.west);
+    \draw[assoc] (cli) -- (u_my.west);
+    \draw[assoc] (cli) -- (u_notif.west);
+    \draw[inc] (u_dep_tg.west) -- node[above,font=\scriptsize]{\guillemotleft include\guillemotright} (u_link.east);
+    \draw[assoc] (cli) to[out=22,in=148] (u_dep_tg.north west);
+
+    % Associations Conseiller (sans croisement)
+    \draw[assoc] (adv) -- (u_auth.south west);
+    \draw[assoc] (adv) -- (u_dash.west);
+    \draw[assoc] (adv) -- (u_dec.west);
+    \draw[assoc] (adv) -- (u_audit.west);
+    \draw[assoc] (adv) to[out=-18,in=215] (u_replay.south west);
+
+    % Associations systemes externes
+    \draw[assoc] (u_auth.east) -- (kc.west);
+    \draw[assoc] (u_dep_ang.east) -| (kf.north);
+    \draw[assoc] (u_dep_tg.south) |- ([yshift=0.25cm]kf.west);
+    \draw[assoc] (u_dec.east) -- (u_replay.west);
+    \draw[assoc] (u_replay.east) -| (kf.south);
+    \draw[assoc] (u_notif.east) -| ([xshift=-0.7cm]kf.west) -- (kf.west);
   \end{tikzpicture}%
   }
-  \caption{Architecture globale des microservices E-Bank, de la sécurité Keycloak et du bus Kafka.}
+  \caption{Diagramme de cas d'utilisation UML du module de gestion des demandes de crédit.}
+  \label{fig:usecase}
+\end{figure}
+
+\clearpage
+\section{Architecture globale des microservices}
+La figure~\ref{fig:arch} présente l'architecture globale déployée sur le réseau Docker isolé \texttt{ebank-net} (12 conteneurs). Elle distingue clairement les canaux d'accès, la couche passerelle et identité (\textit{Keycloak}), les microservices métier, le broker événementiel (\textit{Apache Kafka}) ainsi que les bases de données dédiées.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+    zone/.style={draw=ebBorder, dashed, line width=0.8pt, rounded corners=4pt, fill=ebBg, inner sep=10pt},
+    ms/.style={draw=ebPrimaryDark, line width=0.85pt, fill=white, rounded corners=3pt,
+      align=center, font=\footnotesize, inner sep=6pt, minimum width=3.4cm, minimum height=1.25cm},
+    msacc/.style={draw=ebPrimary, line width=1.05pt, fill=ebSoft, rounded corners=3pt,
+      align=center, font=\footnotesize\bfseries, inner sep=6pt, minimum width=3.6cm, minimum height=1.35cm},
+    broker/.style={draw=ebAmber, line width=1.05pt, fill=ebAmberBg, rounded corners=3pt,
+      align=center, font=\footnotesize\bfseries, inner sep=7pt, minimum width=3.6cm, minimum height=1.6cm},
+    db/.style={cylinder, shape border rotate=90, draw=ebPrimaryDark, fill=white, line width=0.75pt,
+      aspect=0.28, minimum width=2.3cm, minimum height=0.95cm, font=\scriptsize, align=center},
+    client/.style={draw=ebInk, line width=0.8pt, fill=white, rounded corners=3pt,
+      align=center, font=\footnotesize, inner sep=6pt, minimum width=2.9cm, minimum height=1.15cm},
+    flow/.style={-{Stealth[length=2.4mm]}, line width=0.85pt, color=ebInk},
+    kflow/.style={-{Stealth[length=2.4mm]}, line width=0.9pt, color=ebAmber},
+    sflow/.style={-{Stealth[length=2.2mm]}, dashed, line width=0.75pt, color=ebPrimary},
+    lbl/.style={font=\scriptsize, fill=white, inner sep=1.5pt}
+  ]
+    % Colonne 1 : Clients
+    \node[client] (web) at (0, 3.0) {\textbf{Navigateur Web}\\Client / Conseiller};
+    \node[client] (tg) at (0, -2.5) {\textbf{App Telegram}\\Bot \texttt{@Elhouanin8n\_bot}};
+
+    % Colonne 2 : Edge & Auth
+    \node[msacc] (front) at (4.6, 3.0) {\texttt{angular-front}\\{\scriptsize Angular 22 + Nginx (:80)}};
+    \node[msacc] (kc) at (4.6, 6.2) {\texttt{keycloak}\\{\scriptsize OIDC / OAuth 2.0 (:8080)}\\{\scriptsize\texttt{ebank-realm}}};
+    \node[ms] (bot) at (4.6, -2.5) {\texttt{ebank-boot}\\{\scriptsize Spring AI + Client MCP}\\{\scriptsize (:8090)}};
+
+    % Colonne 3 : Gateway & Discovery
+    \node[msacc] (gw) at (10.3, 3.0) {\texttt{gateway-service}\\{\scriptsize Spring Cloud Gateway (:9999)}\\{\scriptsize Bloque \texttt{/mcp} et \texttt{/internal}}};
+    \node[ms] (eureka) at (10.3, 6.2) {\texttt{discovery-service}\\{\scriptsize Netflix Eureka (:8761)}};
+
+    % Colonne 4 : Microservices metier
+    \node[ms] (cust) at (16.0, 5.2) {\texttt{customer-ms}\\{\scriptsize Clients + MCP (:8087)}};
+    \node[ms] (ebk) at (16.0, 3.0) {\texttt{ebank-service}\\{\scriptsize Comptes + Feign + MCP (:8081)}};
+    \node[msacc] (cred) at (16.0, 0.2) {\texttt{credit-service}\\{\scriptsize REST + MCP Server (:8088)}\\{\scriptsize Producteur Kafka}};
+    \node[ms] (notif) at (16.0, -3.4) {\texttt{notification-service}\\{\scriptsize\texttt{notification-group} (:8089)}};
+    \node[ms] (audit) at (16.0, -6.0) {\texttt{audit-service} (Ext.)\\{\scriptsize\texttt{audit-group} (:8086)}};
+
+    % Colonne 5 : Kafka & Bases H2
+    \node[db] (db_cred) at (22.4, 0.9) {\texttt{creditdb}\\{\tiny H2 persistante}};
+    \node[broker] (kafka) at (22.4, -2.0) {Apache Kafka (KRaft)\\{\scriptsize\texttt{credit-events} (:9094)}\\{\scriptsize 3 partitions · clé=\texttt{ref}}};
+    \node[ms] (kui) at (22.4, 5.2) {\texttt{ebank-kafka-ui}\\{\scriptsize Supervision (:8085)}};
+    \node[db] (db_notif) at (22.4, -4.3) {\texttt{notificationdb}\\{\tiny H2 persistante}};
+    \node[db] (db_audit) at (22.4, -6.3) {\texttt{auditdb}\\{\tiny H2 persistante}};
+
+    % Zones
+    \begin{scope}[on background layer]
+      \node[zone, fit=(web)(tg), label={[font=\scriptsize\bfseries\color{ebMuted}]above:Canaux utilisateurs}] {};
+      \node[zone, fit=(front)(bot)(gw), label={[font=\scriptsize\bfseries\color{ebMuted}]below:Entrée \& orchestration}] {};
+      \node[zone, fit=(cust)(ebk)(cred)(notif)(audit), label={[font=\scriptsize\bfseries\color{ebMuted}]above:Microservices métier (protégés JWT)}] {};
+      \node[zone, fill=ebSoft!55, fit=(kc), label={[font=\scriptsize\bfseries\color{ebPrimaryDark}]above:Identité}] {};
+    \end{scope}
+
+    % Connexions HTTP / OIDC / MCP
+    \draw[flow] (web) -- (front);
+    \draw[sflow] (web.north) |- node[pos=0.72,above,lbl]{OIDC PKCE} (kc.west);
+    \draw[flow] (front.east) -- node[above,lbl]{Bearer JWT} (gw.west);
+    \draw[sflow] (gw.north) -- node[right,lbl]{Découverte} (eureka.south);
+    \draw[sflow] (kc.east) -- (eureka.west);
+    \draw[flow] (gw.east) -- ++(0.65,0) |- (cust.west);
+    \draw[flow] (gw.east) -- (ebk.west);
+    \draw[flow] (gw.east) -- ++(0.65,0) |- (cred.west);
+    \draw[flow] (tg.east) -- node[above,font=\tiny,fill=white,inner sep=1pt]{Polling} (bot.west);
+    \draw[flow] (bot.east) -- ++(1.3,0) |- node[pos=0.25,below,lbl]{MCP Streamable HTTP + \texttt{/internal/bind}} ([yshift=-0.25cm]cred.west);
+    \draw[flow] (ebk.north) -- node[right,lbl]{Feign + JWT} (cust.south);
+
+    % Connexions DB & Kafka
+    \draw[flow] (cred.east) -- ++(0.8,0) |- (db_cred.west);
+    \draw[kflow] (cred.east) -- ++(0.8,0) |- node[pos=0.76,above,font=\tiny,fill=white,inner sep=1.2pt]{\texttt{afterCommit()}} (kafka.west);
+    \draw[kflow] ([xshift=-0.6cm]kafka.south) |- node[pos=0.78,above,font=\tiny,fill=white,inner sep=1pt]{\texttt{DECIDED}} ([yshift=0.2cm]notif.east);
+    \draw[kflow] ([xshift=-0.6cm]kafka.south) |- node[pos=0.78,above,font=\tiny,fill=white,inner sep=1pt]{CREATED / DECIDED} ([yshift=0.2cm]audit.east);
+    \draw[flow] ([yshift=-0.25cm]notif.east) -- (db_notif.west);
+    \draw[flow] ([yshift=-0.2cm]audit.east) -- (db_audit.west);
+    \draw[sflow] (kui.east) -- ++(0.55,0) |- node[pos=0.25,right,lbl]{Inspecte} (kafka.east);
+
+    % Legende
+    \node[anchor=west, font=\scriptsize, fill=white, draw=ebBorder, rounded corners=2pt, inner sep=5pt]
+      at (0, -7.2) {%
+      \begin{tabular}{@{}cl@{\hspace{14pt}}cl@{\hspace{14pt}}cl@{}}
+        \tikz\draw[flow](0,0)--(0.6,0); & Flux HTTP / MCP / DB &
+        \tikz\draw[kflow](0,0)--(0.6,0); & Événements Kafka &
+        \tikz\draw[sflow](0,0)--(0.6,0); & OIDC / Découverte / Supervision
+      \end{tabular}};
+  \end{tikzpicture}%
+  }
+  \caption{Architecture globale des microservices E-Bank, de la sécurité Keycloak, du bus Kafka et des bases de données dédiées.}
   \label{fig:arch}
 \end{figure}
 
@@ -425,8 +477,8 @@ Le tableau~\ref{tab:services} récapitule les 12 conteneurs définis dans \textt
 
 \begin{table}[H]
   \centering
-  \small
-  \renewcommand{\arraystretch}{1.18}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.16}
   \begin{tabularx}{\textwidth}{@{}l c l >{\raggedright\arraybackslash}X@{}}
     \toprule
     \textbf{Service} & \textbf{Port} & \textbf{Technologies} & \textbf{Responsabilité} \\
@@ -456,51 +508,47 @@ La figure~\ref{fig:seq-submit} compare les deux modes de dépôt. Dans les deux 
 
 \begin{figure}[H]
   \centering
-  \resizebox{0.98\textwidth}{!}{%
+  \resizebox{\textwidth}{!}{%
   \begin{tikzpicture}[
-    participant/.style={draw=ebPrimaryDark, fill=ebSoft, rounded corners=2pt, font=\scriptsize\bfseries,
-      minimum width=2.15cm, minimum height=0.65cm, align=center},
-    msg/.style={-{Stealth[length=2mm]}, line width=0.7pt, color=ebInk},
-    ret/.style={-{Stealth[length=2mm]}, dashed, line width=0.65pt, color=ebMuted},
-    kmsg/.style={-{Stealth[length=2mm]}, line width=0.8pt, color=ebAmber},
-    lbl/.style={font=\tiny, fill=white, inner sep=1.5pt}
+    participant/.style={draw=ebPrimaryDark, fill=ebSoft, rounded corners=2pt, font=\footnotesize\bfseries,
+      minimum width=2.4cm, minimum height=0.8cm, align=center},
+    msg/.style={-{Stealth[length=2.2mm]}, line width=0.8pt, color=ebInk},
+    ret/.style={-{Stealth[length=2.2mm]}, dashed, line width=0.7pt, color=ebMuted},
+    kmsg/.style={-{Stealth[length=2.2mm]}, line width=0.85pt, color=ebAmber},
+    lbl/.style={font=\scriptsize, fill=white, inner sep=1.5pt}
   ]
-    % Participants
     \node[participant] (c) at (0, 0) {Client};
-    \node[participant] (ang) at (3.2, 0) {Angular + GW};
-    \node[participant] (bot) at (6.5, 0) {Telegram /\\ \texttt{ebank-boot}};
-    \node[participant] (cr) at (10.0, 0) {\texttt{credit-service}\\(REST + MCP)};
-    \node[participant] (kf) at (13.3, 0) {Kafka\\\texttt{credit-events}};
+    \node[participant] (ang) at (3.6, 0) {Angular + GW};
+    \node[participant] (bot) at (7.3, 0) {Telegram /\\ \texttt{ebank-boot}};
+    \node[participant] (cr) at (11.2, 0) {\texttt{credit-service}\\(REST + MCP)};
+    \node[participant] (kf) at (15.0, 0) {Kafka\\\texttt{credit-events}};
 
-    % Lifelines
-    \foreach \x in {0, 3.2, 6.5, 10.0, 13.3} {
-      \draw[dashed, color=ebBorder, line width=0.6pt] (\x, -0.35) -- (\x, -9.2);
+    \foreach \x in {0, 3.6, 7.3, 11.2, 15.0} {
+      \draw[dashed, color=ebBorder, line width=0.65pt] (\x, -0.45) -- (\x, -10.5);
     }
 
-    % Bandeau Canal 1
-    \node[anchor=west, font=\scriptsize\bfseries, text=ebPrimaryDark, fill=ebSoft, inner sep=3pt]
-      at (-0.9, -0.85) {Canal 1 : Dépôt depuis Angular (session OIDC authentifiée)};
+    \node[anchor=west, font=\footnotesize\bfseries, text=ebPrimaryDark, fill=ebSoft, inner sep=3.5pt]
+      at (-1.0, -0.95) {Canal 1 : Dépôt depuis Angular (session OIDC authentifiée)};
 
-    \draw[msg] (0, -1.45) -- node[above,lbl]{1. Saisit montant, durée et confirme} (3.2, -1.45);
-    \draw[msg] (3.2, -2.05) -- node[above,lbl]{2. \texttt{POST /api/credits} (Bearer JWT \texttt{CLIENT})} (10.0, -2.05);
-    \node[draw=ebBorder, fill=ebBg, font=\tiny, align=center, inner sep=2.5pt] at (10.0, -2.65)
+    \draw[msg] (0, -1.65) -- node[above,lbl]{1. Saisit montant, durée et confirme} (3.6, -1.65);
+    \draw[msg] (3.6, -2.35) -- node[above,lbl]{2. \texttt{POST /api/credits} (Bearer JWT)} (11.2, -2.35);
+    \node[draw=ebBorder, fill=ebBg, font=\scriptsize, align=center, inner sep=3pt] at (11.2, -3.05)
       {Validation + \texttt{save()} (\texttt{EN\_ATTENTE}, \texttt{ANGULAR})};
-    \draw[kmsg] (10.0, -3.25) -- node[above,lbl]{3. \texttt{CREDIT\_CREATED} (\texttt{afterCommit}, clé=\texttt{ref})} (13.3, -3.25);
-    \draw[ret] (10.0, -3.80) -- node[above,lbl]{4. \texttt{201 Created} (\texttt{reference})} (3.2, -3.80);
-    \draw[ret] (3.2, -4.30) -- node[above,lbl]{5. Affiche référence \texttt{CR-...}} (0, -4.30);
+    \draw[kmsg] (11.2, -3.75) -- node[above,lbl]{3. \texttt{CREDIT\_CREATED} (\texttt{afterCommit})} (15.0, -3.75);
+    \draw[ret] (11.2, -4.40) -- node[above,lbl]{4. \texttt{201 Created} (\texttt{reference})} (3.6, -4.40);
+    \draw[ret] (3.6, -5.00) -- node[above,lbl]{5. Affiche la référence \texttt{CR-...}} (0, -5.00);
 
-    % Bandeau Canal 2
-    \node[anchor=west, font=\scriptsize\bfseries, text=ebPrimaryDark, fill=ebSoft, inner sep=3pt]
-      at (-0.9, -4.95) {Canal 2 : Dépôt depuis Telegram via MCP (après liaison \texttt{/link})};
+    \node[anchor=west, font=\footnotesize\bfseries, text=ebPrimaryDark, fill=ebSoft, inner sep=3.5pt]
+      at (-1.0, -5.75) {Canal 2 : Dépôt depuis Telegram via MCP (après liaison \texttt{/link})};
 
-    \draw[msg] (0, -5.55) -- node[above,lbl]{6. Envoie montant et durée sur Telegram} (6.5, -5.55);
-    \draw[msg] (6.5, -6.10) -- node[above,lbl]{7. MCP \texttt{checkTelegramLink(chatId)}} (10.0, -6.10);
-    \draw[ret] (10.0, -6.55) -- node[above,lbl]{8. Identité vérifiée (\texttt{clientId})} (6.5, -6.55);
-    \draw[ret] (6.5, -7.05) -- node[above,lbl]{9. Récapitulatif + demande confirmation (\textbf{OUI}/\textbf{NON})} (0, -7.05);
-    \draw[msg] (0, -7.55) -- node[above,lbl]{10. Répond \textbf{OUI} (si \textbf{NON} : arrêt, aucune création)} (6.5, -7.55);
-    \draw[msg] (6.5, -8.10) -- node[above,lbl]{11. MCP \texttt{submitCreditRequest(..., confirmed=true)}} (10.0, -8.10);
-    \draw[kmsg] (10.0, -8.55) -- node[above,lbl]{12. \texttt{CREDIT\_CREATED} (\texttt{afterCommit}, clé=\texttt{ref})} (13.3, -8.55);
-    \draw[ret] (10.0, -9.00) -- node[above,lbl]{13. Référence \texttt{CR-...} transmise au client} (0, -9.00);
+    \draw[msg] (0, -6.45) -- node[above,lbl]{6. Montant et durée} (7.3, -6.45);
+    \draw[msg] (7.3, -7.10) -- node[above,lbl]{7. MCP \texttt{checkTelegramLink(chatId)}} (11.2, -7.10);
+    \draw[ret] (11.2, -7.65) -- node[above,lbl]{8. Identité vérifiée (\texttt{clientId})} (7.3, -7.65);
+    \draw[ret] (7.3, -8.25) -- node[above,lbl]{9. Récapitulatif + confirmation (\textbf{OUI} / \textbf{NON})} (0, -8.25);
+    \draw[msg] (0, -8.90) -- node[above,lbl]{10. Répond \textbf{OUI} (si \textbf{NON} : arrêt, aucune création)} (7.3, -8.90);
+    \draw[msg] (7.3, -9.50) -- node[above,lbl]{11. \texttt{submitCreditRequest(..., confirmed=true)}} (11.2, -9.50);
+    \draw[kmsg] (11.2, -9.95) -- node[above,lbl]{12. \texttt{CREDIT\_CREATED} (clé=\texttt{ref})} (15.0, -9.95);
+    \draw[ret] (11.2, -10.35) -- node[below,lbl]{13. Référence \texttt{CR-...} renvoyée au client} (0, -10.35);
   \end{tikzpicture}%
   }
   \caption{Diagramme de séquence du dépôt d'une demande de crédit sur les canaux Angular et Telegram.}
@@ -512,40 +560,40 @@ La figure~\ref{fig:seq-decide} décrit l'enregistrement définitif de la décisi
 
 \begin{figure}[H]
   \centering
-  \resizebox{0.98\textwidth}{!}{%
+  \resizebox{\textwidth}{!}{%
   \begin{tikzpicture}[
-    participant/.style={draw=ebPrimaryDark, fill=ebSoft, rounded corners=2pt, font=\scriptsize\bfseries,
-      minimum width=2.15cm, minimum height=0.65cm, align=center},
-    msg/.style={-{Stealth[length=2mm]}, line width=0.7pt, color=ebInk},
-    ret/.style={-{Stealth[length=2mm]}, dashed, line width=0.65pt, color=ebMuted},
-    kmsg/.style={-{Stealth[length=2mm]}, line width=0.8pt, color=ebAmber},
-    lbl/.style={font=\tiny, fill=white, inner sep=1.5pt}
+    participant/.style={draw=ebPrimaryDark, fill=ebSoft, rounded corners=2pt, font=\footnotesize\bfseries,
+      minimum width=2.3cm, minimum height=0.8cm, align=center},
+    msg/.style={-{Stealth[length=2.2mm]}, line width=0.8pt, color=ebInk},
+    ret/.style={-{Stealth[length=2.2mm]}, dashed, line width=0.7pt, color=ebMuted},
+    kmsg/.style={-{Stealth[length=2.2mm]}, line width=0.85pt, color=ebAmber},
+    lbl/.style={font=\scriptsize, fill=white, inner sep=1.5pt}
   ]
     \node[participant] (adv) at (0, 0) {Conseiller};
     \node[participant] (gw) at (3.2, 0) {Angular + GW};
-    \node[participant] (cr) at (6.6, 0) {\texttt{credit-service}};
-    \node[participant] (kf) at (9.8, 0) {Kafka\\\texttt{credit-events}};
-    \node[participant] (no) at (12.8, 0) {\texttt{notification-}\\ \texttt{service}};
-    \node[participant] (au) at (15.6, 0) {\texttt{audit-}\\ \texttt{service}};
+    \node[participant] (cr) at (6.7, 0) {\texttt{credit-service}};
+    \node[participant] (kf) at (10.1, 0) {Kafka\\\texttt{credit-events}};
+    \node[participant] (no) at (13.3, 0) {\texttt{notification-}\\ \texttt{service}};
+    \node[participant] (au) at (16.3, 0) {\texttt{audit-}\\ \texttt{service}};
 
-    \foreach \x in {0, 3.2, 6.6, 9.8, 12.8, 15.6} {
-      \draw[dashed, color=ebBorder, line width=0.6pt] (\x, -0.35) -- (\x, -6.95);
+    \foreach \x in {0, 3.2, 6.7, 10.1, 13.3, 16.3} {
+      \draw[dashed, color=ebBorder, line width=0.65pt] (\x, -0.45) -- (\x, -7.2);
     }
 
-    \draw[msg] (0, -0.95) -- node[above,lbl]{1. Choisit \texttt{ACCEPTEE}/\texttt{REFUSEE} + motif} (3.2, -0.95);
-    \draw[msg] (3.2, -1.55) -- node[above,lbl]{2. \texttt{POST /api/credits/\{ref\}/decision} (JWT \texttt{CONSEILLER})} (6.6, -1.55);
-    \node[draw=ebBorder, fill=ebBg, font=\tiny, align=center, inner sep=2.5pt] at (6.6, -2.25)
-      {Vérifie \texttt{EN\_ATTENTE} (sinon \texttt{409})\\Enregistre décision, motif, \texttt{advisorId}, \texttt{eventId}};
-    \draw[kmsg] (6.6, -3.05) -- node[above,lbl]{3. \texttt{CREDIT\_DECIDED} (\texttt{afterCommit}, clé=\texttt{ref})} (9.8, -3.05);
-    \draw[ret] (6.6, -3.65) -- node[above,lbl]{4. \texttt{200 OK} (\texttt{CreditResponseDto})} (0, -3.65);
+    \draw[msg] (0, -1.05) -- node[above,lbl]{1. \texttt{ACCEPTEE}/\texttt{REFUSEE} + motif} (3.2, -1.05);
+    \draw[msg] (3.2, -1.75) -- node[above,lbl]{2. \texttt{POST /credits/\{ref\}/decision}} (6.7, -1.75);
+    \node[draw=ebBorder, fill=ebBg, font=\scriptsize, align=center, inner sep=3pt] at (6.7, -2.55)
+      {Vérifie \texttt{EN\_ATTENTE} (sinon \texttt{409})\\Sauvegarde décision, motif, \texttt{eventId}};
+    \draw[kmsg] (6.7, -3.45) -- node[above,lbl]{3. \texttt{CREDIT\_DECIDED} (\texttt{afterCommit})} (10.1, -3.45);
+    \draw[ret] (6.7, -4.15) -- node[above,lbl]{4. \texttt{200 OK} (\texttt{CreditResponseDto})} (0, -4.15);
 
-    \draw[kmsg] (9.8, -4.30) -- node[above,lbl]{5a. Groupe \texttt{notification-group}} (12.8, -4.30);
-    \node[draw=ebBorder, fill=ebBg, font=\tiny, align=center, inner sep=2.5pt] at (12.8, -4.95)
-      {Idempotence \texttt{eventId}\\Enregistre \texttt{Notification}};
+    \draw[kmsg] (10.1, -4.90) -- node[above,lbl]{5a. \texttt{notification-group}} (13.3, -4.90);
+    \node[draw=ebBorder, fill=ebBg, font=\scriptsize, align=center, inner sep=2.5pt] at (13.3, -5.60)
+      {Idempotence \texttt{eventId}\\Sauvegarde \texttt{Notification}};
 
-    \draw[kmsg] (9.8, -5.85) -- node[above,lbl]{5b. Groupe \texttt{audit-group}} (15.6, -5.85);
-    \node[draw=ebBorder, fill=ebBg, font=\tiny, align=center, inner sep=2.5pt] at (15.6, -6.50)
-      {Idempotence \texttt{eventId}\\Enregistre \texttt{AuditEntry}};
+    \draw[kmsg] (10.1, -6.25) -- node[above,lbl]{5b. \texttt{audit-group}} (16.3, -6.25);
+    \node[draw=ebBorder, fill=ebBg, font=\scriptsize, align=center, inner sep=2.5pt] at (16.3, -6.90)
+      {Idempotence \texttt{eventId}\\Sauvegarde \texttt{AuditEntry}};
   \end{tikzpicture}%
   }
   \caption{Diagramme de séquence du traitement d'une décision et de la consommation événementielle.}
@@ -737,6 +785,10 @@ Pour renforcer la sécurité du canal conversationnel dans \texttt{ebank-boot} :
   \item le prompt système impose un récapitulatif suivi d'une confirmation explicite, et l'outil \texttt{submitCreditRequest} vérifie côté serveur que le paramètre \texttt{confirmed} vaut \texttt{true} avant toute persistance.
 \end{itemize}
 
+\begin{ebnote}[Observation de sécurité — outils MCP préexistants]
+Si les outils MCP introduits dans \texttt{credit-service} limitent strictement les opérations de crédit au \texttt{clientId} associé au \texttt{telegramChatId} vérifié, les outils MCP préexistants de \texttt{customer-ms} (notamment \texttt{findAll}) et de \texttt{ebank-service} ne réalisent pas de filtrage par rôle ni par propriété à l'intérieur de la couche MCP. Ainsi, un utilisateur Telegram lié peut interroger la liste complète des clients via \texttt{customer-ms}, comme observé lors de la démonstration (figure~\ref{fig:ui-bots}a). L'introduction d'une propagation d'identité et de droits dans ces outils existants constitue donc un point d'amélioration prioritaire.
+\end{ebnote}
+
 \section{Publication Kafka, limites de \texttt{afterCommit()} et Transactional Outbox}
 
 \subsection{Choix de sérialisation et publication post-commit}
@@ -788,7 +840,7 @@ Afin d'appliquer le principe \textit{Deny by Default}, la protection OAuth~2.0 a
 % ============================================================================
 \chapter[Extension — Journal d'audit]{Extension — Journal d'audit (\texttt{audit-service})}
 
-Parmi les quatre extensions proposées dans le sujet, nous avons retenu le \textbf{Journal d'audit}. Ce choix répond directement aux exigences de traçabilité bancaire tout en démontrant la capacité d'Apache Kafka à alimenter plusieurs consommateurs indépendants à partir d'un même flux d'événements sans modifier le producteur.
+Parmi les quatre extensions proposées dans le sujet, le choix s'est porté sur le \textbf{Journal d'audit}. Ce choix répond directement aux exigences de traçabilité bancaire tout en démontrant la capacité d'Apache Kafka à alimenter plusieurs consommateurs indépendants à partir d'un même flux d'événements sans modifier le producteur.
 
 \section{Architecture et indépendance du consommateur}
 Le service \texttt{audit-service} (port \texttt{8086}) est déployé comme un microservice autonome doté de :
@@ -818,7 +870,7 @@ Le contrôleur \texttt{AuditRestController} expose deux endpoints strictement pr
 L'interface utilisateur Angular~22 a fait l'objet d'un travail d'harmonisation graphique orienté vers la lisibilité bancaire : palette restreinte autour du vert institutionnel (\texttt{\#0F5C4A}), surfaces délimitées par des bordures fines, chiffres tabulaires (\texttt{tabular-nums}) pour l'alignement des montants et des indicateurs, et adaptation dynamique de la navigation au rôle authentifié.
 
 \begin{ebnote}[Confidentialité dans les captures d'écran]
-Conformément aux bonnes pratiques de sécurité, les mots de passe de démonstration et les codes temporaires d'association Telegram ont été masqués dans les captures présentées ci-dessous, tout en préservant les preuves techniques (références, statuts, identifiants d'événements et offsets Kafka).
+Conformément aux bonnes pratiques de sécurité, les adresses e-mail personnelles, mots de passe de démonstration et codes temporaires d'association Telegram ont été masqués dans les captures présentées ci-dessous, tout en préservant les preuves techniques (références, statuts, identifiants d'événements et offsets Kafka).
 \end{ebnote}
 
 \section{Authentification et administration Keycloak}
@@ -889,17 +941,17 @@ Une fois connecté avec le rôle \texttt{CLIENT}, l'utilisateur accède à son t
 \end{figure}
 
 \section{Canaux conversationnels : Telegram (MCP) et Assistant IA}
-La figure~\ref{fig:ui-bots} met en regard une interaction réelle capturée sur smartphone Android avec le bot Telegram (liaison \texttt{/link} vers l'identité vérifiée et appel MCP) et l'interface web de l'Assistant IA (\texttt{/bot}) protégée par JWT.
+La figure~\ref{fig:ui-bots} met en regard une interaction réelle capturée sur smartphone Android avec le bot Telegram (liaison \texttt{/link} vers l'identité vérifiée et appel MCP) et l'interface web de l'Assistant IA (\texttt{/bot}) protégée par JWT. Ces captures confirment le fonctionnement de la passerelle MCP, tout en illustrant la limite d'autorisation relevée au chapitre~3 concernant l'outil \texttt{findAll} de \texttt{customer-ms}.
 
 \begin{figure}[H]
   \centering
-  \begin{subfigure}[c]{0.31\textwidth}
+  \begin{subfigure}[c]{0.32\textwidth}
     \includegraphics[width=\textwidth]{11-telegram-conversation.png}
-    \caption{Échange réel sur Telegram (code masqué) avec liaison de compte et appel MCP.}
+    \caption{Échange réel sur Telegram (code et e-mails masqués).}
   \end{subfigure}\hfill
-  \begin{subfigure}[c]{0.65\textwidth}
+  \begin{subfigure}[c]{0.64\textwidth}
     \includegraphics[width=\textwidth]{15-assistant-ia.png}
-    \caption{Interface web Assistant IA (\texttt{/bot}) affichant une réponse streamée issue d'un outil MCP sur \texttt{customer-ms}.}
+    \caption{Interface web Assistant IA (\texttt{/bot}) — réponse streamée issue d'un outil MCP (e-mails masqués).}
   \end{subfigure}
   \caption{Interaction conversationnelle via MCP sur Telegram et sur l'interface web.}
   \label{fig:ui-bots}
@@ -910,12 +962,12 @@ Connecté avec le rôle \texttt{CONSEILLER}, l'utilisateur dispose du tableau de
 
 \begin{figure}[H]
   \centering
-  \begin{subfigure}[t]{0.92\textwidth}
+  \begin{subfigure}[t]{0.98\textwidth}
     \includegraphics[width=\textwidth]{07-advisor-dashboard.png}
     \caption{Tableau de bord conseiller (\texttt{/advisor}) après traitement de la demande \texttt{CR-2026-536725}.}
   \end{subfigure}
-  \vspace{8pt}
-  \begin{subfigure}[t]{0.92\textwidth}
+  \vspace{6pt}
+  \begin{subfigure}[t]{0.98\textwidth}
     \includegraphics[width=\textwidth]{08-advisor-audit-journal.png}
     \caption{Journal d'audit (\texttt{/audit}) présentant les événements \texttt{CREATED} (\texttt{p2:0}) et \texttt{DECIDED} (\texttt{p2:1}).}
   \end{subfigure}
@@ -923,6 +975,7 @@ Connecté avec le rôle \texttt{CONSEILLER}, l'utilisateur dispose du tableau de
   \label{fig:ui-advisor}
 \end{figure}
 
+\clearpage
 \section{Supervision de l'infrastructure (Eureka et Kafka~UI)}
 Enfin, la figure~\ref{fig:ui-infra} atteste l'enregistrement des sept microservices Spring Boot dans Eureka ainsi que l'état du topic \texttt{credit-events} (3 partitions) dans Kafka~UI.
 
@@ -1011,6 +1064,7 @@ La validation a été conduite sur l'environnement conteneurisé complet (12 con
 Par rigueur méthodologique, plusieurs scénarios n'ont pas encore fait l'objet d'une exécution formalisée ou automatisée dans cette campagne et devront être vérifiés lors de la soutenance ou d'une itération suivante :
 \begin{itemize}
   \item \textbf{Dépôt de crédit complet via Telegram et abandon avant confirmation :} la liaison \texttt{/link} et l'appel d'un outil MCP ont été validés sur Telegram, mais le scénario complet de soumission de crédit (\texttt{channel=TELEGRAM}) ainsi que le test d'interruption avant confirmation (\textbf{NON}) restent à exécuter en direct et à documenter par capture.
+  \item \textbf{Contrôle d'accès sur les outils MCP préexistants :} comme relevé au chapitre~3, l'outil MCP \texttt{findAll} de \texttt{customer-ms} n'applique pas de filtrage par rôle ou par propriété côté MCP et expose la liste des clients aux utilisateurs Telegram liés.
   \item \textbf{Arrêt puis reprise de \texttt{notification-service} pendant une décision :} le comportement \texttt{auto-offset-reset=earliest} a été vérifié lors du redémarrage initial des consommateurs, mais le scénario dédié d'arrêt volontaire (\texttt{docker compose stop notification-service}) suivi d'une décision puis d'un redémarrage devra être exécuté explicitement lors de la démonstration.
   \item \textbf{Démarrage à froid des partitions Kafka :} lors de la première exécution à vide, un démarrage concurrent des consommateurs avant la création des 3 partitions par \texttt{credit-service} a nécessité un redémarrage ponctuel de \texttt{notification-service} et \texttt{audit-service}. La pré-création du topic au démarrage du conteneur Kafka permettrait d'éliminer cette condition de course.
   \item \textbf{Tests automatisés et tests de charge :} les suites JUnit / Spring MockMvc / EmbeddedKafka et les tests de montée en charge ne sont pas encore automatisés dans le pipeline de build.
@@ -1025,7 +1079,7 @@ Par rigueur méthodologique, plusieurs scénarios n'ont pas encore fait l'objet 
 
 Ce projet a permis d'étendre la plateforme E-Bank avec un parcours complet et sécurisé de demande de crédit, unifiant les canaux Angular et Telegram (via MCP) autour d'un microservice métier unique (\texttt{credit-service}). L'intégration d'Apache Kafka a permis de découpler la prise de décision de la notification client (\texttt{notification-service}) et de la traçabilité réglementaire apportée par l'extension choisie, le \textbf{Journal d'audit} (\texttt{audit-service}).
 
-Sur le plan de la sécurité, le déploiement de Keycloak (OIDC / PKCE~S256) combiné à Spring Security OAuth~2.0 sur l'ensemble des microservices et au blocage public des endpoints MCP sur la Gateway établit une défense en profondeur cohérente. Les campagnes de vérification menées confirment l'isolation des données par client, l'application des rôles métier et l'idempotence des consommateurs Kafka face au rejeu.
+Sur le plan de la sécurité, le déploiement de Keycloak (OIDC / PKCE~S256) combiné à Spring Security OAuth~2.0 sur l'ensemble des microservices et au blocage public des endpoints MCP sur la Gateway établit une défense en profondeur cohérente. Les vérifications effectuées confirment l'isolation des demandes et notifications par client, l'application des rôles métier et l'idempotence des consommateurs Kafka face au rejeu. Toutefois, certaines limites demeurent à ce stade : le scénario complet de dépôt et d'annulation de crédit sur Telegram, l'arrêt/reprise volontaire de \texttt{notification-service} en cours de décision, le durcissement des autorisations sur les outils MCP préexistants (\texttt{customer-ms} et \texttt{ebank-service}) ainsi que l'automatisation des tests d'intégration restent à finaliser.
 
 \section*{Perspectives d'évolution}
 Plusieurs axes d'amélioration permettraient de rapprocher cette architecture d'un déploiement bancaire de production :
@@ -1044,13 +1098,13 @@ Plusieurs axes d'amélioration permettraient de rapprocher cette architecture d'
 \renewcommand{\chaptername}{Annexe}
 \chapter{Matrice des endpoints REST et des autorisations}
 
-Le tableau~\ref{tab:api-matrix} récapitule les principaux endpoints exposés via la passerelle API (\nolinkurl{http://localhost:9999}) ainsi que les règles de contrôle d'accès appliquées côté serveur.
+Le tableau~\ref{tab:api-matrix} récapitule les principaux endpoints exposés via la passerelle API (\texttt{localhost:9999}) ainsi que les règles de contrôle d'accès appliquées côté serveur.
 
 \begin{table}[H]
   \centering
   \scriptsize
   \renewcommand{\arraystretch}{1.22}
-  \begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}p{5.9cm} >{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}X@{}}
+  \begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}p{7.15cm} >{\raggedright\arraybackslash}p{1.95cm} >{\raggedright\arraybackslash}X@{}}
     \toprule
     \textbf{Méthode} & \textbf{Chemin (via Gateway)} & \textbf{Rôle requis} & \textbf{Règle d'autorisation serveur} \\
     \midrule
