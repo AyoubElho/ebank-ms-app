@@ -145,4 +145,29 @@ docker compose down
 
 ## Captures d'écran
 
-*(À compléter avec les captures d'écran de votre groupe : connexion Keycloak, formulaire Angular, échange Telegram + confirmation, tableau de bord conseiller, notifications, journal d'audit, Kafka UI.)*
+Toutes les captures ci-dessous sont recadrées et anonymisées (mots de passe et codes temporaires masqués). Le rapport académique complet est disponible dans [`docs/report/main.pdf`](docs/report/main.pdf) (source LaTeX : [`docs/report/main.tex`](docs/report/main.tex)).
+
+### Authentification & Keycloak (`ebank-realm`)
+![Page d'accueil publique](docs/report/figures/01-home-login.png)
+![Formulaire de connexion Keycloak](docs/report/figures/02-keycloak-login.png)
+![Keycloak Admin — Utilisateurs](docs/report/figures/12-keycloak-admin-users.png)
+![Keycloak Admin — Client ebank-angular](docs/report/figures/13-keycloak-admin-client.png)
+![Keycloak Admin — Rôles CLIENT et CONSEILLER](docs/report/figures/14-keycloak-admin-roles.png)
+
+### Espace Client Angular
+![Accueil client authentifié](docs/report/figures/03-client-home.png)
+![Dépôt et suivi des demandes de crédit](docs/report/figures/04-client-credits.png)
+![Association Telegram par code temporaire](docs/report/figures/05-client-telegram-link.png)
+![Notifications Kafka de décision](docs/report/figures/06-client-notifications.png)
+
+### Canaux conversationnels (Telegram MCP & Assistant IA)
+![Conversation Telegram réelle avec appel MCP](docs/report/figures/11-telegram-conversation.png)
+![Interface Assistant IA](docs/report/figures/15-assistant-ia.png)
+
+### Espace Conseiller & Journal d'audit (Extension)
+![Tableau de bord conseiller](docs/report/figures/07-advisor-dashboard.png)
+![Journal d'audit Kafka](docs/report/figures/08-advisor-audit-journal.png)
+
+### Supervision de l'infrastructure (Eureka & Kafka UI)
+![Registre Netflix Eureka](docs/report/figures/09-eureka-discovery.png)
+![Kafka UI — Topic credit-events](docs/report/figures/10-kafka-ui.png)

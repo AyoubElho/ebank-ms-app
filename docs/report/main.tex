@@ -1,0 +1,1089 @@
+\documentclass[11pt,a4paper]{report}
+
+% ============================================================================
+% ENCODAGE, TYPOGRAPHIE ET LANGUE
+% ============================================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{textcomp}
+
+% Libelles en francais (portable sans dependance a texlive-lang-french)
+\renewcommand{\contentsname}{Table des matières}
+\renewcommand{\listfigurename}{Liste des figures}
+\renewcommand{\listtablename}{Liste des tableaux}
+\renewcommand{\chaptername}{Chapitre}
+\renewcommand{\figurename}{Figure}
+\renewcommand{\tablename}{Tableau}
+
+% ============================================================================
+% MISE EN PAGE (A4, MARGES 2.5 cm)
+% ============================================================================
+\usepackage[a4paper,margin=2.5cm,headheight=24pt,headsep=14pt,footskip=22pt]{geometry}
+\usepackage{setspace}
+\setstretch{1.15}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{2.5em}
+\clubpenalty=10000
+\widowpenalty=10000
+\usepackage{xurl}
+
+% ============================================================================
+% PALETTE ACADEMIQUE VERT FONCE (E-BANK)
+% ============================================================================
+\usepackage[table]{xcolor}
+\definecolor{ebPrimary}{HTML}{0F5C4A}
+\definecolor{ebPrimaryDark}{HTML}{0A4537}
+\definecolor{ebSoft}{HTML}{EBF3F0}
+\definecolor{ebInk}{HTML}{141E1C}
+\definecolor{ebMuted}{HTML}{4D5B57}
+\definecolor{ebBorder}{HTML}{CFD7D3}
+\definecolor{ebBg}{HTML}{F7F8F6}
+\definecolor{ebAmber}{HTML}{8A5A00}
+\definecolor{ebAmberBg}{HTML}{FBF4E4}
+\definecolor{ebRed}{HTML}{8E2A2A}
+\definecolor{ebRedBg}{HTML}{FAECEC}
+
+% ============================================================================
+% TABLEAUX, FIGURES, LISTES ET SCHEMA TIKZ
+% ============================================================================
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage{float}
+\usepackage{caption}
+\captionsetup{
+  font=small,
+  labelfont={bf,color=ebPrimaryDark},
+  textfont={color=ebInk},
+  labelsep=endash,
+  skip=6pt
+}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\setlist[itemize]{leftmargin=1.4em,itemsep=2pt,topsep=3pt}
+\setlist[enumerate]{leftmargin=1.6em,itemsep=2pt,topsep=3pt}
+
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds,shapes.geometric,calc}
+
+% ============================================================================
+% ENCADRES ET EXTRAITS DE CODE
+% ============================================================================
+\usepackage[most]{tcolorbox}
+\newtcolorbox{ebnote}[1][]{
+  colback=ebSoft,
+  colframe=ebPrimary,
+  boxrule=0.6pt,
+  arc=2pt,
+  left=10pt,right=10pt,top=7pt,bottom=7pt,
+  fonttitle=\bfseries\small,
+  coltitle=white,
+  colbacktitle=ebPrimary,
+  title=#1
+}
+
+\usepackage{listings}
+\renewcommand{\lstlistingname}{Extrait}
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{ebBg},
+  frame=single,
+  rulecolor=\color{ebBorder},
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  keywordstyle=\color{ebPrimaryDark}\bfseries,
+  commentstyle=\color{ebMuted}\itshape,
+  aboveskip=8pt,
+  belowskip=8pt
+}
+
+% ============================================================================
+% EN-TETES ET PIEDS DE PAGE
+% ============================================================================
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\textcolor{ebMuted}{E-Bank — Demandes de crédit}}
+\fancyhead[R]{\footnotesize\textcolor{ebMuted}{\nouppercase{\leftmark}}}
+\fancyfoot[L]{\footnotesize\textcolor{ebMuted}{ENSET Mohammedia — 2026--2027}}
+\fancyfoot[R]{\footnotesize\textcolor{ebPrimaryDark}{\bfseries\thepage}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{ebBorder}\leaders\hrule height \headrulewidth\hfill}}
+\renewcommand{\footrulewidth}{0pt}
+
+\fancypagestyle{plain}{
+  \fancyhf{}
+  \fancyfoot[L]{\footnotesize\textcolor{ebMuted}{ENSET Mohammedia — 2026--2027}}
+  \fancyfoot[R]{\footnotesize\textcolor{ebPrimaryDark}{\bfseries\thepage}}
+  \renewcommand{\headrulewidth}{0pt}
+}
+
+% ============================================================================
+% TITRES DE CHAPITRES ET SECTIONS
+% ============================================================================
+\usepackage{titlesec}
+\titleformat{\chapter}[display]
+  {\normalfont\color{ebInk}}
+  {\footnotesize\bfseries\color{ebPrimary}\MakeUppercase{\chaptername~\thechapter}}
+  {4pt}
+  {\LARGE\bfseries}
+  [\vspace{5pt}{\color{ebPrimary}\titlerule[1pt]}]
+\titlespacing*{\chapter}{0pt}{-12pt}{16pt}
+
+\titleformat{\section}{\large\bfseries\color{ebInk}}{\thesection}{0.6em}{}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+
+\titleformat{\subsection}{\normalsize\bfseries\color{ebPrimaryDark}}{\thesubsection}{0.6em}{}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+
+% ============================================================================
+% LIENS HYPERTEXTE
+% ============================================================================
+\usepackage[hidelinks,colorlinks=true,linkcolor=ebPrimaryDark,urlcolor=ebPrimary,citecolor=ebPrimary]{hyperref}
+
+% Macro statut pour tableaux de tests
+\newcommand{\statutOK}{\textcolor{ebPrimary}{\textbf{Validé}}}
+\newcommand{\statutNA}{\textcolor{ebAmber}{\textbf{À compléter}}}
+
+\begin{document}
+
+% ============================================================================
+% PAGE DE GARDE ACADEMIQUE
+% ============================================================================
+\begin{titlepage}
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[ebPrimary] (current page.north west) rectangle ([xshift=0.9cm]current page.south west);
+    \fill[ebSoft] ([xshift=0.9cm]current page.north west) rectangle ([xshift=1.08cm]current page.south west);
+  \end{tikzpicture}
+
+  \hspace*{0.9cm}
+  \begin{minipage}[t][0.90\textheight][t]{0.90\textwidth}
+    \vspace*{0.4cm}
+    \begin{center}
+      \includegraphics[width=0.58\textwidth]{logo-enset.png}\\[10pt]
+      {\small\textcolor{ebMuted}{Département Mathématiques et Informatique}}
+    \end{center}
+
+    \vspace{2.8cm}
+    \begin{center}
+      {\small\bfseries\textcolor{ebPrimary}{\MakeUppercase{Rapport de projet — Travail complémentaire en groupe}}}\\[14pt]
+      \rule{\textwidth}{0.6pt}\\[14pt]
+      {\fontsize{22}{28}\selectfont\bfseries\textcolor{ebInk}{Conception et réalisation d'un système sécurisé de gestion des demandes de crédit}}\\[14pt]
+      \rule{\textwidth}{0.6pt}\\[14pt]
+      {\normalsize\textcolor{ebMuted}{Extension de la plateforme distribuée E-Bank avec journal d'audit événementiel}}
+    \end{center}
+
+    \vspace{2.8cm}
+    \begin{center}
+      \renewcommand{\arraystretch}{1.45}
+      \begin{tabular}{@{}p{4.6cm}p{8.2cm}@{}}
+        \textbf{\textcolor{ebPrimaryDark}{Encadrant}} & Pr. Mohamed YOUSSFI \\
+        \textbf{\textcolor{ebPrimaryDark}{Réalisé par}} & Ayoub EL HOUANI \\
+        \textbf{\textcolor{ebPrimaryDark}{Année universitaire}} & 2026--2027 \\
+      \end{tabular}
+    \end{center}
+
+    \vfill
+    \begin{center}
+      {\footnotesize\textcolor{ebMuted}{ENSET Mohammedia — Année universitaire 2026--2027}}
+    \end{center}
+  \end{minipage}
+\end{titlepage}
+
+% ============================================================================
+% RESUME ET MOTS-CLES
+% ============================================================================
+\pagenumbering{roman}
+\chapter*{Résumé}
+\addcontentsline{toc}{chapter}{Résumé}
+
+Ce rapport présente la conception, l'implémentation et la validation d'un module sécurisé de gestion des demandes de crédit intégré à l'application bancaire distribuée \textbf{E-Bank}. L'objectif consiste à couvrir l'ensemble du cycle de vie d'une demande, depuis le dépôt authentifié par le client jusqu'à la décision motivée du conseiller, en combinant deux canaux complémentaires : l'interface web Angular et un chatbot Telegram connecté par le protocole \textit{Model Context Protocol} (MCP).
+
+Sur le plan architectural, la solution repose sur un nouveau microservice dédié aux crédits (\texttt{credit-service}) exposé via l'API Gateway existante, une communication événementielle asynchrone s'appuyant sur \textbf{Apache Kafka} (topic \texttt{credit-events}), un microservice de notifications idempotent (\texttt{notification-service}) et une sécurisation transversale assurée par \textbf{Keycloak} (OpenID Connect et OAuth~2.0) avec contrôle d'accès côté serveur. Conformément au cahier des charges, une extension indépendante — un \textbf{journal d'audit} (\texttt{audit-service}) — consomme l'ensemble des événements sur un groupe Kafka distinct afin d'offrir au conseiller une traçabilité immuable par référence.
+
+Les tests menés sur la plateforme conteneurisée confirment l'isolation stricte entre clients, l'application des rôles métier, la propagation des jetons JWT entre microservices, la livraison asynchrone des événements et l'absence de doublons lors du rejeu d'un événement identique. Les limites techniques de la publication après validation transactionnelle (\texttt{afterCommit()}) ainsi que les tests complémentaires restant à automatiser sont également analysés de manière critique.
+
+\vspace{10pt}
+\noindent\textbf{\textcolor{ebPrimaryDark}{Mots-clés :}} Architecture microservices, Spring Boot, Angular, Apache Kafka, Keycloak, OAuth~2.0, OpenID Connect, Model Context Protocol (MCP), Idempotence, Journal d'audit.
+
+\clearpage
+
+% ============================================================================
+% TABLES ET LISTES
+% ============================================================================
+\setcounter{tocdepth}{1}
+{\setstretch{0.92}\setlength{\parskip}{0pt}\small\tableofcontents}
+\clearpage
+\pagenumbering{arabic}
+
+% ============================================================================
+% CHAPITRE 1 : INTRODUCTION GENERALE
+% ============================================================================
+\chapter{Introduction générale}
+
+\section{Contexte du projet}
+La plateforme \textbf{E-Bank} constitue un socle applicatif distribué composé initialement d'un serveur de découverte (\texttt{discovery-service}), d'une passerelle API (\texttt{gateway-service}), de microservices de gestion des clients (\texttt{customer-ms}) et des comptes bancaires (\texttt{ebank-service}), d'un agent conversationnel IA (\texttt{ebank-boot}) relié aux services métier via MCP, ainsi que d'une interface web développée avec Angular (\texttt{angular-front}).
+
+Le travail complémentaire demandé vise à enrichir ce socle par un processus bancaire réaliste : le \textbf{traitement sécurisé des demandes de crédit}. Ce processus introduit simultanément des enjeux de multi-canalité (web et messagerie instantanée), d'authentification centralisée, d'autorisation fine, de découplage événementiel et de traçabilité réglementaire.
+
+\section{Problématique}
+L'intégration d'un parcours de demande de crédit dans un écosystème microservices soulève quatre problématiques majeures :
+\begin{enumerate}
+  \item \textbf{Cohérence multi-canal et vérification d'identité :} comment permettre à un client de déposer une demande aussi bien depuis Angular que depuis un chatbot Telegram, tout en rattachant systématiquement la demande à son identité vérifiée et en évitant toute création accidentelle avant confirmation explicite ?
+  \item \textbf{Sécurité de bout en bout :} comment protéger non seulement les nouveaux endpoints de crédit, mais également l'ensemble des microservices existants et les endpoints MCP internes contre tout accès non authentifié ou toute élévation de privilèges ?
+  \item \textbf{Cohérence et résilience événementielle :} comment notifier le client de manière asynchrone lors d'une décision du conseiller tout en garantissant l'ordre des événements, le rattrapage après arrêt d'un consommateur et l'absence de doublons en cas de rejeu ?
+  \item \textbf{Traçabilité indépendante :} comment conserver un historique immuable des dépôts et des décisions sans coupler le service métier principal à la logique d'audit ?
+\end{enumerate}
+
+\section{Objectifs et périmètre}
+Le périmètre retenu couvre intégralement le socle commun obligatoire et une extension choisie :
+\begin{itemize}
+  \item création du microservice \texttt{credit-service} (persistance dédiée, API REST exposée via la Gateway, outils MCP, tableau de bord conseiller et producteur Kafka) ;
+  \item mise en œuvre des deux canaux de dépôt (Angular et Telegram via MCP) rattachés à une même validation métier ;
+  \item déploiement d'Apache Kafka (mode KRaft) et du microservice de notifications idempotent \texttt{notification-service} ;
+  \item intégration de Keycloak (OIDC / OAuth~2.0) et sécurisation Spring Security de tous les microservices exposés ;
+  \item réalisation de l'extension \textbf{Journal d'audit} via un consommateur Kafka indépendant (\texttt{audit-service}).
+\end{itemize}
+
+\section{Organisation du rapport}
+La suite de ce document s'articule autour de cinq chapitres. Le \textbf{chapitre~2} détaille l'analyse des besoins et la conception (cas d'utilisation, architecture, diagrammes de séquence, modèle de données et flux Kafka). Le \textbf{chapitre~3} décrit les choix et détails de réalisation technique, y compris une analyse critique de la publication transactionnelle. Le \textbf{chapitre~4} présente l'extension \textit{Journal d'audit}. Le \textbf{chapitre~5} illustre les interfaces réalisées et la démonstration multi-canal. Enfin, le \textbf{chapitre~6} rassemble les tests effectués, leurs résultats réels ainsi que les vérifications complémentaires à prévoir, avant de conclure sur les perspectives d'évolution.
+
+% ============================================================================
+% CHAPITRE 2 : ANALYSE ET CONCEPTION
+% ============================================================================
+\chapter{Analyse et conception}
+
+Cette étape formalise les exigences fonctionnelles et non fonctionnelles du système, puis décline les différentes vues de conception conformes au code implémenté dans le dépôt.
+
+\section{Spécification des besoins}
+
+\subsection{Besoins fonctionnels}
+Les fonctionnalités attendues se répartissent selon deux rôles métier principaux :
+\begin{itemize}
+  \item \textbf{Client (\texttt{CLIENT}) :}
+    \begin{itemize}
+      \item s'authentifier via Keycloak (OIDC) ;
+      \item déposer une demande de crédit depuis Angular (montant en DH, durée en mois) après étape de confirmation explicite, et recevoir une référence unique au statut \texttt{EN\_ATTENTE} ;
+      \item générer un code temporaire à usage unique depuis sa session Angular pour associer son compte Telegram à son identité E-Bank, puis déposer ou consulter ses demandes via le chatbot MCP ;
+      \item consulter uniquement ses propres demandes (tous canaux confondus) ainsi que ses notifications de décision, et marquer une notification comme lue.
+    \end{itemize}
+  \item \textbf{Conseiller (\texttt{CONSEILLER}) :}
+    \begin{itemize}
+      \item consulter l'ensemble des demandes de crédit avec filtrage par statut, canal et période ;
+      \item visualiser les indicateurs du tableau de bord (nombre de demandes en attente, acceptées, refusées, répartition par canal et délai moyen entre dépôt et décision) ;
+      \item traiter une demande en attente (\texttt{ACCEPTEE} ou \texttt{REFUSEE}) en renseignant un motif obligatoire, la décision devenant ensuite définitive ;
+      \item consulter le journal d'audit global ou filtré par référence, et déclencher le rejeu d'un événement Kafka pour vérifier l'idempotence en démonstration.
+    \end{itemize}
+\end{itemize}
+
+\subsection{Besoins non fonctionnels}
+\begin{itemize}
+  \item \textbf{Sécurité et contrôle d'accès :} authentification centralisée OIDC avec PKCE~S256, validation des jetons JWT côté serveur, application stricte du RBAC et blocage public des endpoints internes (\texttt{/mcp/**}, \texttt{/internal/**}).
+  \item \textbf{Isolation des données :} chaque microservice possède sa propre base de données (\textit{Database per Service}) ; un client ne peut jamais lire les ressources d'un autre client.
+  \item \textbf{Fiabilité et idempotence :} ordonnancement des événements d'un même dossier par clé Kafka (\texttt{reference}), reprise automatique après indisponibilité d'un consommateur (\texttt{auto-offset-reset=earliest}) et déduplication stricte par \texttt{eventId}.
+  \item \textbf{Portabilité et déploiement :} exécution reproductible de l'ensemble de la plateforme par conteneurisation Docker Compose.
+\end{itemize}
+
+\section{Diagramme de cas d'utilisation}
+La figure~\ref{fig:usecase} synthétise les interactions entre les acteurs (\textit{Client}, \textit{Conseiller}, \textit{Keycloak}, \textit{Apache Kafka}) et les cas d'utilisation du système.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{0.98\textwidth}{!}{%
+  \begin{tikzpicture}[
+    actor/.style={draw=ebPrimaryDark, fill=ebSoft, rounded corners=2pt, font=\footnotesize\bfseries,
+      minimum width=2.2cm, minimum height=0.8cm, align=center},
+    uc/.style={ellipse, draw=ebPrimary, fill=white, line width=0.75pt, font=\scriptsize,
+      align=center, minimum width=3.4cm, minimum height=0.85cm, inner sep=3pt},
+    sys/.style={draw=ebBorder, dashed, line width=0.9pt, rounded corners=4pt, fill=ebBg},
+    edge/.style={-{Stealth[length=2mm]}, line width=0.65pt, color=ebInk},
+    inc/.style={-{Stealth[length=2mm]}, dashed, line width=0.6pt, color=ebMuted}
+  ]
+    % Acteurs gauche
+    \node[actor] (client) at (0, 2.2) {Client\\{\scriptsize (\texttt{ROLE\_CLIENT})}};
+    \node[actor] (advisor) at (0, -2.2) {Conseiller\\{\scriptsize (\texttt{ROLE\_CONSEILLER})}};
+
+    % Cas d'utilisation
+    \node[uc] (uc_auth) at (5.3, 4.3) {S'authentifier\\(Keycloak OIDC)};
+    \node[uc] (uc_dep_ang) at (5.3, 3.0) {Déposer une demande\\(Angular)};
+    \node[uc] (uc_link) at (5.3, 1.7) {Associer compte\\Telegram (\texttt{/link})};
+    \node[uc] (uc_dep_tg) at (9.6, 1.7) {Déposer / suivre\\via Telegram (MCP)};
+    \node[uc] (uc_my) at (5.3, 0.4) {Consulter ses\\propres demandes};
+    \node[uc] (uc_notif) at (9.6, 0.4) {Consulter et lire\\ses notifications};
+
+    \node[uc] (uc_dash) at (5.3, -1.2) {Consulter tableau\\de bord et filtres};
+    \node[uc] (uc_dec) at (5.3, -2.5) {Accepter / refuser\\avec motif};
+    \node[uc] (uc_audit) at (5.3, -3.8) {Consulter le journal\\d'audit par référence};
+    \node[uc] (uc_pub) at (9.6, -2.5) {Publier / consommer\\événements Kafka};
+
+    % Cadre systeme
+    \begin{scope}[on background layer]
+      \node[sys, fit=(uc_auth)(uc_dep_tg)(uc_audit)(uc_pub), inner sep=14pt,
+        label={[font=\footnotesize\bfseries\color{ebPrimaryDark}]above:Système E-Bank Crédit}] {};
+    \end{scope}
+
+    % Acteurs droite
+    \node[actor] (kc) at (13.6, 3.4) {Keycloak\\{\scriptsize OAuth 2.0 / OIDC}};
+    \node[actor] (kf) at (13.6, -2.5) {Apache Kafka\\{\scriptsize \texttt{credit-events}}};
+
+    % Liens Client
+    \draw[edge] (client) -- (uc_auth);
+    \draw[edge] (client) -- (uc_dep_ang);
+    \draw[edge] (client) -- (uc_link);
+    \draw[edge] (client) -- (uc_my);
+    \draw[edge] (client.east) to[out=-10,in=185] (uc_notif.west);
+    \draw[inc] (uc_dep_tg) -- node[above,font=\tiny]{\guillemotleft include\guillemotright} (uc_link);
+
+    % Liens Conseiller
+    \draw[edge] (advisor.north east) -- (uc_auth.south west);
+    \draw[edge] (advisor) -- (uc_dash);
+    \draw[edge] (advisor) -- (uc_dec);
+    \draw[edge] (advisor) -- (uc_audit);
+
+    % Liens systemes externes
+    \draw[edge] (uc_auth) -- (kc);
+    \draw[inc] (uc_dep_ang.east) -| node[pos=0.25,above,font=\tiny]{\guillemotleft trigger\guillemotright} (uc_pub.north);
+    \draw[inc] (uc_dep_tg.south) -- (uc_pub.north);
+    \draw[inc] (uc_dec) -- node[above,font=\tiny]{\guillemotleft trigger\guillemotright} (uc_pub);
+    \draw[edge] (uc_pub) -- (kf);
+    \draw[inc] (uc_pub.north west) -- (uc_notif.south);
+    \draw[inc] (uc_pub.south west) -- (uc_audit.east);
+  \end{tikzpicture}%
+  }
+  \caption{Diagramme de cas d'utilisation du module de gestion des demandes de crédit.}
+  \label{fig:usecase}
+\end{figure}
+
+\section{Architecture globale des microservices}
+L'architecture déployée (figure~\ref{fig:arch}) regroupe 12 conteneurs sur le réseau Docker \texttt{ebank-net}. L'API Gateway assure le routage dynamique via Eureka et bloque l'accès public aux endpoints MCP et internes. Tous les microservices métier valident les jetons JWT émis par Keycloak.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+    box/.style={draw=ebBorder, line width=0.75pt, fill=white, rounded corners=2pt,
+      align=center, font=\scriptsize, inner sep=5pt, minimum width=2.55cm, minimum height=0.95cm},
+    accent/.style={draw=ebPrimary, line width=0.95pt, fill=ebSoft, rounded corners=2pt,
+      align=center, font=\scriptsize\bfseries, inner sep=5pt, minimum width=2.65cm, minimum height=0.95cm},
+    broker/.style={draw=ebAmber, line width=0.95pt, fill=ebAmberBg, rounded corners=2pt,
+      align=center, font=\scriptsize\bfseries, inner sep=5pt, minimum width=2.8cm, minimum height=1.05cm},
+    arr/.style={-{Stealth[length=2.2mm]}, line width=0.7pt, color=ebInk},
+    karr/.style={-{Stealth[length=2.2mm]}, line width=0.8pt, color=ebAmber},
+    sarr/.style={-{Stealth[length=2mm]}, line width=0.65pt, dashed, color=ebPrimary}
+  ]
+    % Clients
+    \node[box] (web) at (0, 1.8) {Client / Conseiller\\{\tiny Navigateur Web}};
+    \node[box] (tg) at (0, -1.6) {Client\\{\tiny App Telegram}};
+
+    % Edge
+    \node[accent] (front) at (3.6, 1.8) {\texttt{angular-front}\\{\tiny Angular 22 + Nginx (:80)}};
+    \node[accent] (gw) at (7.1, 1.8) {\texttt{gateway-service}\\{\tiny :9999 (bloque \texttt{/mcp})}};
+    \node[box] (eureka) at (7.1, 3.6) {\texttt{discovery-service}\\{\tiny Eureka Server (:8761)}};
+
+    % Auth
+    \node[accent] (kc) at (3.6, 3.6) {\texttt{keycloak}\\{\tiny \texttt{ebank-realm} (:8080)}};
+
+    % Bot
+    \node[box] (bot) at (3.6, -1.6) {\texttt{ebank-boot}\\{\tiny Spring AI + MCP Client (:8090)}};
+
+    % Core MS
+    \node[accent] (credit) at (10.9, 0.3) {\texttt{credit-service}\\{\tiny REST + MCP + H2 (:8088)}};
+    \node[box] (legacy) at (10.9, 2.3) {\texttt{ebank-service} (:8081)\\\texttt{customer-ms} (:8087)};
+
+    % Kafka + consumers
+    \node[broker] (kafka) at (14.8, 0.3) {Apache Kafka (KRaft)\\{\tiny Topic \texttt{credit-events} (:9094)}\\{\tiny Clé = \texttt{reference}}};
+    \node[box] (notif) at (14.8, -1.6) {\texttt{notification-service}\\{\tiny \texttt{notification-group} (:8089)}};
+    \node[box] (audit) at (14.8, 2.3) {\texttt{audit-service} (Ext.)\\{\tiny \texttt{audit-group} (:8086)}};
+
+    % Flux
+    \draw[arr] (web) -- (front);
+    \draw[sarr] (web.north) |- node[pos=0.72,above,font=\tiny]{OIDC PKCE} (kc.west);
+    \draw[arr] (front) -- node[above,font=\tiny]{Bearer JWT} (gw);
+    \draw[arr] (gw.east) -- ++(0.35,0) |- (credit.west);
+    \draw[arr] (gw.east) -- ++(0.35,0) |- (legacy.west);
+    \draw[sarr] (gw) -- (eureka);
+    \draw[arr] (tg) -- node[above,font=\tiny]{Polling} (bot);
+    \draw[arr] (bot.east) -| node[pos=0.28,below,font=\tiny]{MCP Streamable HTTP + \texttt{/internal/bind}} (credit.south);
+    \draw[sarr] (kc.east) -- ++(0.4,0) |- node[pos=0.8,above,font=\tiny]{JWK Set} (legacy.north);
+    \draw[karr] (credit) -- node[above,font=\tiny]{\texttt{afterCommit}} (kafka);
+    \draw[karr] (kafka) -- node[right,font=\tiny]{\texttt{CREDIT\_DECIDED}} (notif);
+    \draw[karr] (kafka) -- node[right,font=\tiny]{CREATED / DECIDED} (audit);
+  \end{tikzpicture}%
+  }
+  \caption{Architecture globale des microservices E-Bank, de la sécurité Keycloak et du bus Kafka.}
+  \label{fig:arch}
+\end{figure}
+
+Le tableau~\ref{tab:services} récapitule les 12 conteneurs définis dans \texttt{docker-compose.yml}, leurs ports exposés et leurs responsabilités.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.18}
+  \begin{tabularx}{\textwidth}{@{}l c l >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Service} & \textbf{Port} & \textbf{Technologies} & \textbf{Responsabilité} \\
+    \midrule
+    \texttt{angular-front} & 80 & Angular 22, Nginx & SPA client/conseiller, proxy vers la Gateway \\
+    \texttt{gateway-service} & 9999 & Spring Cloud Gateway & Routage Eureka, CORS, blocage public \texttt{/mcp} \\
+    \texttt{discovery-service} & 8761 & Netflix Eureka & Registre de découverte des instances \\
+    \texttt{keycloak} & 8080 & Keycloak 26.1 & Fournisseur d'identité OIDC / OAuth~2.0 \\
+    \texttt{kafka} & 9094 & Apache Kafka 3.9 & Bus d'événements en mode KRaft (sans ZooKeeper) \\
+    \texttt{ebank-kafka-ui} & 8085 & Kafka UI & Inspection des topics, partitions et offsets \\
+    \texttt{credit-service} & 8088 & Spring Boot 4, JPA, MCP & Demandes de crédit, lien Telegram, producteur Kafka \\
+    \texttt{notification-service} & 8089 & Spring Boot 4, Kafka & Consommateur idempotent \texttt{notification-group} \\
+    \texttt{audit-service} & 8086 & Spring Boot 4, Kafka & Extension : consommateur \texttt{audit-group} \\
+    \texttt{ebank-boot} & 8090 & Spring AI, TelegramBots & Agent IA (Groq), bot Telegram, client MCP \\
+    \texttt{customer-ms} & 8087 & Spring Boot 4, MCP & Microservice clients sécurisé par JWT \\
+    \texttt{ebank-service} & 8081 & Spring Boot 4, Feign & Microservice comptes sécurisé par JWT \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Cartographie des services conteneurisés et de leurs ports.}
+  \label{tab:services}
+\end{table}
+
+\section{Diagrammes de séquence}
+
+\subsection{Dépôt d'une demande de crédit (Angular et Telegram via MCP)}
+La figure~\ref{fig:seq-submit} compare les deux modes de dépôt. Dans les deux cas, l'enregistrement est centralisé dans \texttt{credit-service}, n'intervient qu'après confirmation explicite du client et déclenche la publication d'un événement \texttt{CREDIT\_CREATED} après validation de la transaction en base.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{0.98\textwidth}{!}{%
+  \begin{tikzpicture}[
+    participant/.style={draw=ebPrimaryDark, fill=ebSoft, rounded corners=2pt, font=\scriptsize\bfseries,
+      minimum width=2.15cm, minimum height=0.65cm, align=center},
+    msg/.style={-{Stealth[length=2mm]}, line width=0.7pt, color=ebInk},
+    ret/.style={-{Stealth[length=2mm]}, dashed, line width=0.65pt, color=ebMuted},
+    kmsg/.style={-{Stealth[length=2mm]}, line width=0.8pt, color=ebAmber},
+    lbl/.style={font=\tiny, fill=white, inner sep=1.5pt}
+  ]
+    % Participants
+    \node[participant] (c) at (0, 0) {Client};
+    \node[participant] (ang) at (3.2, 0) {Angular + GW};
+    \node[participant] (bot) at (6.5, 0) {Telegram /\\ \texttt{ebank-boot}};
+    \node[participant] (cr) at (10.0, 0) {\texttt{credit-service}\\(REST + MCP)};
+    \node[participant] (kf) at (13.3, 0) {Kafka\\\texttt{credit-events}};
+
+    % Lifelines
+    \foreach \x in {0, 3.2, 6.5, 10.0, 13.3} {
+      \draw[dashed, color=ebBorder, line width=0.6pt] (\x, -0.35) -- (\x, -9.2);
+    }
+
+    % Bandeau Canal 1
+    \node[anchor=west, font=\scriptsize\bfseries, text=ebPrimaryDark, fill=ebSoft, inner sep=3pt]
+      at (-0.9, -0.85) {Canal 1 : Dépôt depuis Angular (session OIDC authentifiée)};
+
+    \draw[msg] (0, -1.45) -- node[above,lbl]{1. Saisit montant, durée et confirme} (3.2, -1.45);
+    \draw[msg] (3.2, -2.05) -- node[above,lbl]{2. \texttt{POST /api/credits} (Bearer JWT \texttt{CLIENT})} (10.0, -2.05);
+    \node[draw=ebBorder, fill=ebBg, font=\tiny, align=center, inner sep=2.5pt] at (10.0, -2.65)
+      {Validation + \texttt{save()} (\texttt{EN\_ATTENTE}, \texttt{ANGULAR})};
+    \draw[kmsg] (10.0, -3.25) -- node[above,lbl]{3. \texttt{CREDIT\_CREATED} (\texttt{afterCommit}, clé=\texttt{ref})} (13.3, -3.25);
+    \draw[ret] (10.0, -3.80) -- node[above,lbl]{4. \texttt{201 Created} (\texttt{reference})} (3.2, -3.80);
+    \draw[ret] (3.2, -4.30) -- node[above,lbl]{5. Affiche référence \texttt{CR-...}} (0, -4.30);
+
+    % Bandeau Canal 2
+    \node[anchor=west, font=\scriptsize\bfseries, text=ebPrimaryDark, fill=ebSoft, inner sep=3pt]
+      at (-0.9, -4.95) {Canal 2 : Dépôt depuis Telegram via MCP (après liaison \texttt{/link})};
+
+    \draw[msg] (0, -5.55) -- node[above,lbl]{6. Envoie montant et durée sur Telegram} (6.5, -5.55);
+    \draw[msg] (6.5, -6.10) -- node[above,lbl]{7. MCP \texttt{checkTelegramLink(chatId)}} (10.0, -6.10);
+    \draw[ret] (10.0, -6.55) -- node[above,lbl]{8. Identité vérifiée (\texttt{clientId})} (6.5, -6.55);
+    \draw[ret] (6.5, -7.05) -- node[above,lbl]{9. Récapitulatif + demande confirmation (\textbf{OUI}/\textbf{NON})} (0, -7.05);
+    \draw[msg] (0, -7.55) -- node[above,lbl]{10. Répond \textbf{OUI} (si \textbf{NON} : arrêt, aucune création)} (6.5, -7.55);
+    \draw[msg] (6.5, -8.10) -- node[above,lbl]{11. MCP \texttt{submitCreditRequest(..., confirmed=true)}} (10.0, -8.10);
+    \draw[kmsg] (10.0, -8.55) -- node[above,lbl]{12. \texttt{CREDIT\_CREATED} (\texttt{afterCommit}, clé=\texttt{ref})} (13.3, -8.55);
+    \draw[ret] (10.0, -9.00) -- node[above,lbl]{13. Référence \texttt{CR-...} transmise au client} (0, -9.00);
+  \end{tikzpicture}%
+  }
+  \caption{Diagramme de séquence du dépôt d'une demande de crédit sur les canaux Angular et Telegram.}
+  \label{fig:seq-submit}
+\end{figure}
+
+\subsection{Traitement d'une décision conseiller et diffusion asynchrone}
+La figure~\ref{fig:seq-decide} décrit l'enregistrement définitif de la décision par le conseiller et sa propagation simultanée vers les deux consommateurs indépendants (\texttt{notification-service} et \texttt{audit-service}).
+
+\begin{figure}[H]
+  \centering
+  \resizebox{0.98\textwidth}{!}{%
+  \begin{tikzpicture}[
+    participant/.style={draw=ebPrimaryDark, fill=ebSoft, rounded corners=2pt, font=\scriptsize\bfseries,
+      minimum width=2.15cm, minimum height=0.65cm, align=center},
+    msg/.style={-{Stealth[length=2mm]}, line width=0.7pt, color=ebInk},
+    ret/.style={-{Stealth[length=2mm]}, dashed, line width=0.65pt, color=ebMuted},
+    kmsg/.style={-{Stealth[length=2mm]}, line width=0.8pt, color=ebAmber},
+    lbl/.style={font=\tiny, fill=white, inner sep=1.5pt}
+  ]
+    \node[participant] (adv) at (0, 0) {Conseiller};
+    \node[participant] (gw) at (3.2, 0) {Angular + GW};
+    \node[participant] (cr) at (6.6, 0) {\texttt{credit-service}};
+    \node[participant] (kf) at (9.8, 0) {Kafka\\\texttt{credit-events}};
+    \node[participant] (no) at (12.8, 0) {\texttt{notification-}\\ \texttt{service}};
+    \node[participant] (au) at (15.6, 0) {\texttt{audit-}\\ \texttt{service}};
+
+    \foreach \x in {0, 3.2, 6.6, 9.8, 12.8, 15.6} {
+      \draw[dashed, color=ebBorder, line width=0.6pt] (\x, -0.35) -- (\x, -6.95);
+    }
+
+    \draw[msg] (0, -0.95) -- node[above,lbl]{1. Choisit \texttt{ACCEPTEE}/\texttt{REFUSEE} + motif} (3.2, -0.95);
+    \draw[msg] (3.2, -1.55) -- node[above,lbl]{2. \texttt{POST /api/credits/\{ref\}/decision} (JWT \texttt{CONSEILLER})} (6.6, -1.55);
+    \node[draw=ebBorder, fill=ebBg, font=\tiny, align=center, inner sep=2.5pt] at (6.6, -2.25)
+      {Vérifie \texttt{EN\_ATTENTE} (sinon \texttt{409})\\Enregistre décision, motif, \texttt{advisorId}, \texttt{eventId}};
+    \draw[kmsg] (6.6, -3.05) -- node[above,lbl]{3. \texttt{CREDIT\_DECIDED} (\texttt{afterCommit}, clé=\texttt{ref})} (9.8, -3.05);
+    \draw[ret] (6.6, -3.65) -- node[above,lbl]{4. \texttt{200 OK} (\texttt{CreditResponseDto})} (0, -3.65);
+
+    \draw[kmsg] (9.8, -4.30) -- node[above,lbl]{5a. Groupe \texttt{notification-group}} (12.8, -4.30);
+    \node[draw=ebBorder, fill=ebBg, font=\tiny, align=center, inner sep=2.5pt] at (12.8, -4.95)
+      {Idempotence \texttt{eventId}\\Enregistre \texttt{Notification}};
+
+    \draw[kmsg] (9.8, -5.85) -- node[above,lbl]{5b. Groupe \texttt{audit-group}} (15.6, -5.85);
+    \node[draw=ebBorder, fill=ebBg, font=\tiny, align=center, inner sep=2.5pt] at (15.6, -6.50)
+      {Idempotence \texttt{eventId}\\Enregistre \texttt{AuditEntry}};
+  \end{tikzpicture}%
+  }
+  \caption{Diagramme de séquence du traitement d'une décision et de la consommation événementielle.}
+  \label{fig:seq-decide}
+\end{figure}
+
+\section{Modèle de données}
+Conformément au principe \textit{Database per Service}, chaque microservice gère son propre schéma relationnel (H2 persistante). La figure~\ref{fig:data-model} représente fidèlement les entités JPA implémentées dans \texttt{credit-service}, \texttt{notification-service} et \texttt{audit-service}.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{0.98\textwidth}{!}{%
+  \begin{tikzpicture}[
+    entity/.style={draw=ebPrimaryDark, line width=0.8pt, fill=white, rounded corners=2pt,
+      font=\scriptsize, inner sep=0pt, align=left},
+    dbgroup/.style={draw=ebBorder, dashed, rounded corners=3pt, fill=ebBg, inner sep=8pt},
+    rel/.style={-{Stealth[length=2mm]}, dashed, line width=0.7pt, color=ebMuted}
+  ]
+    % CreditRequest
+    \node[entity] (cr) at (0, 0.2) {%
+      \begin{tabular}{@{}l@{}}
+        \rowcolor{ebPrimary}\multicolumn{1}{c}{\textcolor{white}{\textbf{CreditRequest} (\texttt{credit\_requests})}} \\
+        \hline
+        \texttt{PK id : Long} \\
+        \texttt{UK reference : String(32)} \\
+        \texttt{clientId : String(100)} \\
+        \texttt{clientEmail : String(150)} \\
+        \texttt{amount : BigDecimal(15,2)} \\
+        \texttt{durationMonths : Integer} \\
+        \texttt{channel : SubmissionChannel} \\
+        \texttt{status : CreditStatus} \\
+        \texttt{motif : String(1000)} \\
+        \texttt{advisorId : String(100)} \\
+        \texttt{createdAt, decidedAt : Instant} \\
+        \texttt{lastEventId, lastEventType : String} \\
+      \end{tabular}
+    };
+
+    % TelegramLink
+    \node[entity] (tg) at (6.7, 1.35) {%
+      \begin{tabular}{@{}l@{}}
+        \rowcolor{ebPrimary}\multicolumn{1}{c}{\textcolor{white}{\textbf{TelegramLink} (\texttt{telegram\_links})}} \\
+        \hline
+        \texttt{PK id : Long} \\
+        \texttt{UK clientId : String(100)} \\
+        \texttt{clientEmail : String(150)} \\
+        \texttt{UK telegramChatId : Long} \\
+        \texttt{UK linkCode : String(32)} \\
+        \texttt{linkCodeExpiresAt : Instant} \\
+        \texttt{linked : boolean} \\
+        \texttt{linkedAt : Instant} \\
+      \end{tabular}
+    };
+
+    % Enums
+    \node[entity] (en) at (6.7, -1.85) {%
+      \begin{tabular}{@{}l@{}}
+        \rowcolor{ebSoft}\multicolumn{1}{c}{\textcolor{ebPrimaryDark}{\textbf{Énumérations}}} \\
+        \hline
+        \textbf{CreditStatus}: \texttt{EN\_ATTENTE}, \\
+        \hspace{1.8em}\texttt{ACCEPTEE}, \texttt{REFUSEE} \\
+        \textbf{SubmissionChannel}: \texttt{ANGULAR}, \\
+        \hspace{1.8em}\texttt{TELEGRAM} \\
+      \end{tabular}
+    };
+
+    % Notification
+    \node[entity] (no) at (13.3, 1.65) {%
+      \begin{tabular}{@{}l@{}}
+        \rowcolor{ebPrimaryDark}\multicolumn{1}{c}{\textcolor{white}{\textbf{Notification} (\texttt{notifications})}} \\
+        \hline
+        \texttt{PK id : Long} \\
+        \texttt{UK eventId : String(64)} \\
+        \texttt{reference : String(32)} \\
+        \texttt{clientId : String(100)} \\
+        \texttt{status, channel : String(20)} \\
+        \texttt{amount : BigDecimal(15,2)} \\
+        \texttt{durationMonths : Integer} \\
+        \texttt{motif, message : String} \\
+        \texttt{readFlag : boolean} \\
+        \texttt{occurredAt, createdAt : Instant} \\
+      \end{tabular}
+    };
+
+    % AuditEntry
+    \node[entity] (au) at (13.3, -2.55) {%
+      \begin{tabular}{@{}l@{}}
+        \rowcolor{ebPrimaryDark}\multicolumn{1}{c}{\textcolor{white}{\textbf{AuditEntry} (\texttt{audit\_entries})}} \\
+        \hline
+        \texttt{PK id : Long} \\
+        \texttt{UK eventId : String(64)} \\
+        \texttt{eventType : String(40)} \\
+        \texttt{reference : String(32)} \\
+        \texttt{clientId, advisorId : String} \\
+        \texttt{amount, durationMonths} \\
+        \texttt{channel, status, motif} \\
+        \texttt{kafkaPartition : Integer} \\
+        \texttt{kafkaOffset : Long} \\
+        \texttt{occurredAt, recordedAt : Instant} \\
+      \end{tabular}
+    };
+
+    \begin{scope}[on background layer]
+      \node[dbgroup, fit=(cr)(tg)(en), inner sep=10pt, label={[font=\scriptsize\bfseries\color{ebPrimaryDark}]above:Base \texttt{creditdb} (\texttt{credit-service})}] (db1) {};
+      \node[dbgroup, fit=(no), inner sep=8pt, label={[font=\scriptsize\bfseries\color{ebPrimaryDark}]above:Base \texttt{notificationdb}}] (db2) {};
+      \node[dbgroup, fit=(au), inner sep=8pt, label={[font=\scriptsize\bfseries\color{ebPrimaryDark}]below:Base \texttt{auditdb} (\texttt{audit-service})}] (db3) {};
+    \end{scope}
+
+    \draw[rel] (cr.east) -- node[above,font=\tiny]{\texttt{clientId}} (tg.west);
+    \draw[rel] (db1.east |- no.west) -- node[above,font=\tiny]{\texttt{credit-events}} (db2.west);
+    \draw[rel] (db1.east |- au.west) -- node[above,font=\tiny]{\texttt{credit-events}} (db3.west);
+  \end{tikzpicture}%
+  }
+  \caption{Modèle de données logique distribué sur les trois bases H2 dédiées.}
+  \label{fig:data-model}
+\end{figure}
+
+\section{Communication événementielle avec Apache Kafka}
+La figure~\ref{fig:kafka-flow} illustre l'architecture événementielle autour du topic unique \texttt{credit-events} (3 partitions, facteur de réplication 1 en environnement mono-broker). L'utilisation de \texttt{reference} comme clé de partitionnement assure que les événements \texttt{CREDIT\_CREATED} et \texttt{CREDIT\_DECIDED} d'un même dossier sont écrits dans la même partition et lus dans l'ordre chronologique.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{0.98\textwidth}{!}{%
+  \begin{tikzpicture}[
+    box/.style={draw=ebPrimaryDark, fill=ebSoft, rounded corners=2pt, font=\scriptsize,
+      align=center, inner sep=6pt, minimum width=3.0cm},
+    part/.style={draw=ebAmber, fill=white, rounded corners=1.5pt, font=\tiny\ttfamily,
+      align=center, minimum width=3.4cm, minimum height=0.52cm},
+    cons/.style={draw=ebPrimary, fill=white, rounded corners=2pt, font=\scriptsize,
+      align=left, inner sep=6pt, minimum width=4.0cm},
+    arr/.style={-{Stealth[length=2.2mm]}, line width=0.8pt, color=ebAmber}
+  ]
+    \node[box] (prod) at (0, 0) {\textbf{Producteur}\\\texttt{credit-service}\\[2pt]{\tiny \texttt{acks=all}, \texttt{idempotence=true}}\\{\tiny Clé = \texttt{reference}}\\{\tiny JSON + \texttt{eventId} (UUID)}};
+
+    % Topic box
+    \node[part] (p0) at (5.3, 0.85) {Partition 0 : [ ... ]};
+    \node[part] (p1) at (5.3, 0.0)  {Partition 1 : [ ... ]};
+    \node[part] (p2) at (5.3, -0.85){Partition 2 : [CREATED, DECIDED]};
+    \begin{scope}[on background layer]
+      \node[draw=ebAmber, line width=0.9pt, fill=ebAmberBg, rounded corners=3pt,
+        fit=(p0)(p1)(p2), inner sep=8pt,
+        label={[font=\scriptsize\bfseries\color{ebAmber}]above:Topic \texttt{credit-events} (Apache Kafka KRaft)}] (topic) {};
+    \end{scope}
+
+    % Consumers
+    \node[cons] (c1) at (11.5, 1.15) {\textbf{\texttt{notification-service}}\\{\tiny Groupe : \texttt{notification-group}}\\{\tiny Filtre : \texttt{CREDIT\_DECIDED} uniquement}\\{\tiny Déduplication : \texttt{UNIQUE(eventId)}}};
+    \node[cons] (c2) at (11.5, -1.15) {\textbf{\texttt{audit-service} (Extension)}\\{\tiny Groupe : \texttt{audit-group}}\\{\tiny Filtre : \texttt{CREATED} + \texttt{DECIDED}}\\{\tiny Déduplication : \texttt{UNIQUE(eventId)}}};
+
+    \draw[arr] (prod.east) -- node[above,font=\tiny]{\texttt{afterCommit()}} (topic.west);
+    \draw[arr] (topic.east) -- ++(0.45,0) |- (c1.west);
+    \draw[arr] (topic.east) -- ++(0.45,0) |- (c2.west);
+  \end{tikzpicture}%
+  }
+  \caption{Flux événementiel Kafka, partitionnement par référence et groupes de consommateurs indépendants.}
+  \label{fig:kafka-flow}
+\end{figure}
+
+% ============================================================================
+% CHAPITRE 3 : REALISATION TECHNIQUE
+% ============================================================================
+\chapter{Réalisation technique}
+
+Ce chapitre expose l'implémentation concrète des composants du socle commun, justifie les choix techniques opérés et examine de manière critique les garanties de cohérence transactionnelle.
+
+\section{Microservice de demandes de crédit (\texttt{credit-service})}
+Développé avec Spring Boot~4.1.1 et Java~21, \texttt{credit-service} expose ses endpoints sous \texttt{/api/credits/**} et \texttt{/api/telegram-link/**}, routés par \texttt{gateway-service} via le préfixe \texttt{/CREDIT-SERVICE/**}.
+
+Les règles métier suivantes sont appliquées côté serveur dans \texttt{CreditRequestService} :
+\begin{itemize}
+  \item \textbf{Validation des entrées :} les DTO utilisent Jakarta Validation (\texttt{@DecimalMin("1000.00")}, \texttt{@DecimalMax("10000000.00")}, \texttt{@Min(1)}, \texttt{@Max(360)}), complétée par une validation programmatique commune aux appels REST et MCP.
+  \item \textbf{Génération de référence :} chaque demande reçoit une référence unique de la forme \texttt{CR-YYYY-NNNNNN} générée par \texttt{SecureRandom} avec vérification d'unicité en base.
+  \item \textbf{Immutabilité de la décision :} la méthode \texttt{decide()} vérifie que le statut courant est \texttt{EN\_ATTENTE} et que le motif est non vide. Toute tentative ultérieure de modification lève une erreur HTTP \texttt{409 Conflict}.
+  \item \textbf{Tableau de bord conseiller :} l'endpoint \texttt{GET /api/credits/dashboard} agrège les demandes filtrées par période (\texttt{from}, \texttt{to}), calcule les compteurs par statut et par canal (\texttt{ANGULAR} / \texttt{TELEGRAM}), ainsi que le délai moyen entre \texttt{createdAt} et \texttt{decidedAt} pour les dossiers traités.
+\end{itemize}
+
+\section{Intégration du chatbot Telegram via MCP}
+Le protocole \textit{Model Context Protocol} (MCP) permet d'exposer des fonctions métier typées directement consommables par un agent LLM via Spring AI. Le microservice \texttt{credit-service} agit comme serveur MCP (\textit{Streamable HTTP}, \texttt{/mcp}) en publiant quatre outils annotés \texttt{@McpTool} dans \texttt{CreditMcpTools} :
+\begin{enumerate}
+  \item \texttt{checkTelegramLink(telegramChatId)} ;
+  \item \texttt{linkTelegramAccount(code, telegramChatId)} ;
+  \item \texttt{submitCreditRequest(telegramChatId, amount, durationMonths, confirmed)} ;
+  \item \texttt{getMyCreditRequests(telegramChatId)}.
+\end{enumerate}
+
+Pour renforcer la sécurité du canal conversationnel dans \texttt{ebank-boot} :
+\begin{itemize}
+  \item la commande \texttt{/link EBK-XXXXXX} est traitée de manière déterministe par \texttt{TelegramBot} sans passer par le modèle de langage, en appelant \texttt{POST /internal/telegram-link/bind} protégé par un secret partagé (\texttt{X-Internal-Service-Key}) ;
+  \item l'identifiant réel du chat Telegram est préfixé côté serveur à chaque requête (balise \nolinkurl{[TELEGRAM_CHAT_ID=<id>]}) afin d'empêcher un utilisateur d'usurper le \texttt{chatId} d'un tiers par injection de prompt ;
+  \item le prompt système impose un récapitulatif suivi d'une confirmation explicite, et l'outil \texttt{submitCreditRequest} vérifie côté serveur que le paramètre \texttt{confirmed} vaut \texttt{true} avant toute persistance.
+\end{itemize}
+
+\section{Publication Kafka, limites de \texttt{afterCommit()} et Transactional Outbox}
+
+\subsection{Choix de sérialisation et publication post-commit}
+Le producteur Kafka de \texttt{credit-service} est configuré avec \texttt{acks=all} et l'idempotence activée (\nolinkurl{enable.idempotence=true}). Les événements (\texttt{CreditEvent}) sont sérialisés en JSON via \texttt{ObjectMapper} (\texttt{JavaTimeModule}), ce qui supprime le couplage aux en-têtes de types Java (\nolinkurl{__TypeId__}) entre microservices et facilite l'inspection dans Kafka~UI.
+
+La publication s'effectue via \nolinkurl{TransactionSynchronizationManager} dans le callback \texttt{afterCommit()}. Ainsi, aucun consommateur ne peut recevoir un événement relatif à une transaction qui aurait échoué ou subi un \textit{rollback}.
+
+\subsection{Analyse critique : limites de \texttt{afterCommit()} et apport du Transactional Outbox}
+Bien que \texttt{afterCommit()} élimine le risque de publier un événement non persisté, ce mécanisme ne résout pas intégralement le problème de la \textbf{double écriture} (\textit{dual-write problem}) :
+\begin{itemize}
+  \item \textbf{Fenêtre de panne entre commit et acquittement Kafka :} si le conteneur \texttt{credit-service} s'arrête brutalement ou si le broker Kafka est momentanément indisponible juste après le commit H2, l'enregistrement existe en base mais l'événement n'est jamais publié.
+  \item \textbf{Absence de reprise automatique :} \texttt{CreditEventPublisher} journalise l'erreur dans le callback \texttt{whenComplete}, sans persister l'événement en attente de réémission.
+\end{itemize}
+
+En environnement de production, le patron \textbf{Transactional Outbox} lève cette limite : la demande de crédit et l'événement à publier sont insérés dans la \textbf{même transaction locale} (table \texttt{outbox\_events}). Un relais asynchrone (scrutation périodique ou capture CDC de type Debezium) lit ensuite la table d'outbox et publie vers Kafka avec garantie \textit{at-least-once}, la déduplication sur \texttt{eventId} côté consommateurs assurant un traitement effectif unique.
+
+\section{Microservice de notifications idempotent (\texttt{notification-service})}
+Le microservice \texttt{notification-service} écoute le topic \texttt{credit-events} sous le groupe \texttt{notification-group} avec \texttt{auto-offset-reset=earliest}. Il ignore les événements \texttt{CREDIT\_CREATED} et transforme chaque événement \texttt{CREDIT\_DECIDED} en entité \texttt{Notification} persistée dans sa base H2 dédiée.
+
+L'idempotence repose sur une double protection :
+\begin{enumerate}
+  \item contrôle applicatif préalable via \texttt{existsByEventId(event.eventId())} ;
+  \item contrainte d'unicité en base (\texttt{@Column(unique = true)}) sur \texttt{eventId}, avec interception de \texttt{DataIntegrityViolationException} pour couvrir les accès concurrents.
+\end{enumerate}
+
+L'API REST expose \nolinkurl{GET /api/notifications/my}, \nolinkurl{GET /api/notifications/my/unread-count} et \nolinkurl{POST /api/notifications/{id}/read} (réservés au rôle \texttt{CLIENT}, avec vérification d'appartenance renvoyant \texttt{403} si un client tente de modifier la notification d'un tiers).
+
+\section{Sécurisation avec Keycloak, OAuth~2.0 et Spring Security}
+Keycloak~26.1 importe automatiquement au démarrage le fichier \texttt{keycloak/realm-ebank.json} définissant le realm \texttt{ebank-realm}, les rôles \texttt{CLIENT} et \texttt{CONSEILLER}, ainsi que le client public \texttt{ebank-angular} configuré en flux standard avec \textbf{PKCE~S256}.
+
+\subsection{Validation JWT en environnement Docker}
+Un point technique classique en conteneurisation concerne l'URL de l'émetteur (\texttt{iss}) : le navigateur s'authentifie sur \texttt{http://localhost:8080/realms/ebank-realm}, alors que les microservices joignent Keycloak via le DNS interne \texttt{http://keycloak:8080}. Chaque microservice configure donc :
+\begin{itemize}
+  \item \texttt{jwk-set-uri} pointant vers \texttt{http://keycloak:8080/.../certs} pour la vérification cryptographique des signatures ;
+  \item un validateur personnalisé d'émetteur (\texttt{DelegatingOAuth2TokenValidator}) acceptant explicitement la liste blanche \texttt{localhost:8080} et \texttt{keycloak:8080} ;
+  \item un convertisseur extrayant \texttt{realm\_access.roles} en autorités Spring Security \texttt{ROLE\_*}.
+\end{itemize}
+
+\subsection{Généralisation à l'ensemble de la plateforme}
+Afin d'appliquer le principe \textit{Deny by Default}, la protection OAuth~2.0 a été étendue aux microservices existants (\texttt{customer-ms}, \texttt{ebank-service} et \texttt{ebank-boot}) :
+\begin{itemize}
+  \item côté Angular, un intercepteur HTTP (\texttt{authInterceptor}) injecte le jeton \texttt{Bearer} et le rafraîchit avant expiration ; les guards \texttt{authGuard} et \texttt{roleGuard} protègent toutes les routes applicatives ;
+  \item dans \texttt{ebank-service}, un \texttt{RequestInterceptor} OpenFeign propage le jeton JWT de l'appelant vers \texttt{customer-ms} (avec repli sur \texttt{X-Internal-Service-Key} uniquement pour l'initialisation interne au démarrage) ;
+  \item dans \texttt{gateway-service}, une route prioritaire (\texttt{order: -1}) bloque en \texttt{403} tout accès public aux chemins \texttt{/mcp/**} et \texttt{/internal/**}.
+\end{itemize}
+
+% ============================================================================
+% CHAPITRE 4 : EXTENSION — JOURNAL D'AUDIT
+% ============================================================================
+\chapter[Extension — Journal d'audit]{Extension — Journal d'audit (\texttt{audit-service})}
+
+Parmi les quatre extensions proposées dans le sujet, nous avons retenu le \textbf{Journal d'audit}. Ce choix répond directement aux exigences de traçabilité bancaire tout en démontrant la capacité d'Apache Kafka à alimenter plusieurs consommateurs indépendants à partir d'un même flux d'événements sans modifier le producteur.
+
+\section{Architecture et indépendance du consommateur}
+Le service \texttt{audit-service} (port \texttt{8086}) est déployé comme un microservice autonome doté de :
+\begin{itemize}
+  \item sa propre base H2 persistante (\texttt{jdbc:h2:file:/app/data/auditdb}, volume \texttt{audit-data}) ;
+  \item son propre groupe de consommateurs Kafka (\texttt{audit-group}), totalement indépendant de \texttt{notification-group} : un arrêt de \texttt{notification-service} n'affecte en rien l'enregistrement d'audit, et réciproquement ;
+  \item sa propre configuration Spring Security OAuth~2.0 vérifiant les jetons Keycloak.
+\end{itemize}
+
+\section{Collecte immuable et métadonnées Kafka}
+Dans \texttt{CreditAuditConsumer}, la méthode annotée \texttt{@KafkaListener} consomme l'objet complet \texttt{ConsumerRecord<String, String>}. À la différence de \texttt{notification-service}, \texttt{audit-service} enregistre \textbf{tous} les événements du cycle de vie (\texttt{CREDIT\_CREATED} et \texttt{CREDIT\_DECIDED}) dans la table \texttt{audit\_entries}.
+
+Chaque entrée mémorise l'identifiant unique \texttt{eventId} (soumis à la même double protection d'idempotence), le type d'événement, la référence, le client, le conseiller éventuel, le montant, la durée, le canal, le statut, le motif, l'horodatage métier (\texttt{occurredAt}), l'horodatage d'enregistrement (\texttt{recordedAt}), ainsi que les coordonnées techniques \texttt{kafkaPartition} et \texttt{kafkaOffset}.
+
+\section{Consultation par le conseiller}
+Le contrôleur \texttt{AuditRestController} expose deux endpoints strictement protégés par l'annotation \texttt{@PreAuthorize} (rôle \texttt{CONSEILLER}), routés par la Gateway sous \texttt{/AUDIT-SERVICE/api/audit} :
+\begin{itemize}
+  \item \texttt{GET /api/audit} (avec paramètre optionnel \texttt{?reference=CR-...}) : retourne l'historique complet trié du plus récent au plus ancien, ou l'historique chronologique d'une référence donnée ;
+  \item \nolinkurl{GET /api/audit/reference/{reference}} : retourne la chronologie ascendante (\texttt{CREDIT\_CREATED} puis \texttt{CREDIT\_DECIDED}) d'un dossier précis.
+\end{itemize}
+
+% ============================================================================
+% CHAPITRE 5 : INTERFACES ET DEMONSTRATION
+% ============================================================================
+\chapter{Interfaces et démonstration}
+
+L'interface utilisateur Angular~22 a fait l'objet d'un travail d'harmonisation graphique orienté vers la lisibilité bancaire : palette restreinte autour du vert institutionnel (\texttt{\#0F5C4A}), surfaces délimitées par des bordures fines, chiffres tabulaires (\texttt{tabular-nums}) pour l'alignement des montants et des indicateurs, et adaptation dynamique de la navigation au rôle authentifié.
+
+\begin{ebnote}[Confidentialité dans les captures d'écran]
+Conformément aux bonnes pratiques de sécurité, les mots de passe de démonstration et les codes temporaires d'association Telegram ont été masqués dans les captures présentées ci-dessous, tout en préservant les preuves techniques (références, statuts, identifiants d'événements et offsets Kafka).
+\end{ebnote}
+
+\section{Authentification et administration Keycloak}
+Avant authentification, la page d'accueil (figure~\ref{fig:ui-auth}a) n'expose aucune donnée bancaire et redirige l'utilisateur vers Keycloak (figure~\ref{fig:ui-auth}b). La figure~\ref{fig:ui-kc} présente la configuration du realm \texttt{ebank-realm} dans la console d'administration Keycloak.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.57\textwidth}
+    \includegraphics[width=\textwidth]{01-home-login.png}
+    \caption{Page d'accueil publique (mots de passe masqués).}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.40\textwidth}
+    \includegraphics[width=\textwidth]{02-keycloak-login.png}
+    \caption{Formulaire OIDC Keycloak (\texttt{ebank-realm}).}
+  \end{subfigure}
+  \caption{Parcours d'authentification OpenID Connect côté Angular et Keycloak.}
+  \label{fig:ui-auth}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.48\textwidth}
+    \includegraphics[width=\textwidth]{12-keycloak-admin-users.png}
+    \caption{Utilisateurs du realm (\texttt{ayoub}, \texttt{saad}, \texttt{conseiller}).}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.48\textwidth}
+    \includegraphics[width=\textwidth]{14-keycloak-admin-roles.png}
+    \caption{Rôles métier (\texttt{CLIENT}, \texttt{CONSEILLER}).}
+  \end{subfigure}
+  \vspace{6pt}
+  \begin{subfigure}[t]{0.64\textwidth}
+    \includegraphics[width=\textwidth]{13-keycloak-admin-client.png}
+    \caption{Paramètres du client OpenID Connect \texttt{ebank-angular}.}
+  \end{subfigure}
+  \caption{Configuration du realm \texttt{ebank-realm} dans la console Keycloak.}
+  \label{fig:ui-kc}
+\end{figure}
+
+\section{Espace client : dépôt, liaison Telegram et notifications}
+Une fois connecté avec le rôle \texttt{CLIENT}, l'utilisateur accède à son tableau de raccourcis, au formulaire de dépôt avec confirmation explicite, à la génération du code temporaire Telegram et à la liste de ses notifications Kafka (figures~\ref{fig:ui-client1} et~\ref{fig:ui-client2}).
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.49\textwidth}
+    \includegraphics[width=\textwidth]{03-client-home.png}
+    \caption{Accueil client authentifié (navigation filtrée \texttt{CLIENT}).}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\textwidth}
+    \includegraphics[width=\textwidth]{04-client-credits.png}
+    \caption{Formulaire de dépôt et suivi des demandes (\texttt{/credits}).}
+  \end{subfigure}
+  \caption{Espace client Angular : accueil et gestion des demandes de crédit.}
+  \label{fig:ui-client1}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.49\textwidth}
+    \includegraphics[width=\textwidth]{05-client-telegram-link.png}
+    \caption{Génération de commande \texttt{/link} (code masqué).}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\textwidth}
+    \includegraphics[width=\textwidth]{06-client-notifications.png}
+    \caption{Notification de décision reçue via Kafka.}
+  \end{subfigure}
+  \caption{Association Telegram et consultation des notifications client.}
+  \label{fig:ui-client2}
+\end{figure}
+
+\section{Canaux conversationnels : Telegram (MCP) et Assistant IA}
+La figure~\ref{fig:ui-bots} met en regard une interaction réelle capturée sur smartphone Android avec le bot Telegram (liaison \texttt{/link} vers l'identité vérifiée et appel MCP) et l'interface web de l'Assistant IA (\texttt{/bot}) protégée par JWT.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[c]{0.31\textwidth}
+    \includegraphics[width=\textwidth]{11-telegram-conversation.png}
+    \caption{Échange réel sur Telegram (code masqué) avec liaison de compte et appel MCP.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[c]{0.65\textwidth}
+    \includegraphics[width=\textwidth]{15-assistant-ia.png}
+    \caption{Interface web Assistant IA (\texttt{/bot}) affichant une réponse streamée issue d'un outil MCP sur \texttt{customer-ms}.}
+  \end{subfigure}
+  \caption{Interaction conversationnelle via MCP sur Telegram et sur l'interface web.}
+  \label{fig:ui-bots}
+\end{figure}
+
+\section{Espace conseiller : tableau de bord et journal d'audit}
+Connecté avec le rôle \texttt{CONSEILLER}, l'utilisateur dispose du tableau de bord consolidé (compteurs par statut, délai moyen de décision, filtres par période/statut/canal et bouton de rejeu Kafka) ainsi que du journal d'audit filtrable par référence (figure~\ref{fig:ui-advisor}).
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.92\textwidth}
+    \includegraphics[width=\textwidth]{07-advisor-dashboard.png}
+    \caption{Tableau de bord conseiller (\texttt{/advisor}) après traitement de la demande \texttt{CR-2026-536725}.}
+  \end{subfigure}
+  \vspace{8pt}
+  \begin{subfigure}[t]{0.92\textwidth}
+    \includegraphics[width=\textwidth]{08-advisor-audit-journal.png}
+    \caption{Journal d'audit (\texttt{/audit}) présentant les événements \texttt{CREATED} (\texttt{p2:0}) et \texttt{DECIDED} (\texttt{p2:1}).}
+  \end{subfigure}
+  \caption{Interfaces dédiées au conseiller : pilotage des décisions et audit événementiel.}
+  \label{fig:ui-advisor}
+\end{figure}
+
+\section{Supervision de l'infrastructure (Eureka et Kafka~UI)}
+Enfin, la figure~\ref{fig:ui-infra} atteste l'enregistrement des sept microservices Spring Boot dans Eureka ainsi que l'état du topic \texttt{credit-events} (3 partitions) dans Kafka~UI.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.49\textwidth}
+    \includegraphics[width=\textwidth]{09-eureka-discovery.png}
+    \caption{Registre Netflix Eureka (\texttt{7} instances \texttt{UP}).}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\textwidth}
+    \includegraphics[width=\textwidth]{10-kafka-ui.png}
+    \caption{Topic \texttt{credit-events} dans Kafka~UI (3 partitions).}
+  \end{subfigure}
+  \caption{Supervision de la découverte de services et du broker Kafka.}
+  \label{fig:ui-infra}
+\end{figure}
+
+% ============================================================================
+% CHAPITRE 6 : TESTS ET VALIDATION
+% ============================================================================
+\chapter{Tests et validation}
+
+La validation a été conduite sur l'environnement conteneurisé complet (12 conteneurs Docker) au moyen de requêtes HTTP authentifiées via l'API Gateway, de vérifications sur l'interface Angular et d'un test réel sur Telegram. Les résultats sont regroupés par catégorie de tests.
+
+\section{Tests fonctionnels}
+\begin{table}[H]
+  \centering
+  \footnotesize
+  \renewcommand{\arraystretch}{1.22}
+  \begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{4.3cm} >{\raggedright\arraybackslash}p{3.8cm} >{\raggedright\arraybackslash}p{4.2cm} c@{}}
+    \toprule
+    \textbf{Scénario} & \textbf{Résultat attendu} & \textbf{Résultat obtenu} & \textbf{Statut} \\
+    \midrule
+    Dépôt d'une demande Angular par \texttt{ayoub} (50\,000 DH, 24 mois) & HTTP \texttt{201}, référence unique, statut \texttt{EN\_ATTENTE}, canal \texttt{ANGULAR} & \texttt{CR-2026-536725} créée en \texttt{EN\_ATTENTE} (\texttt{ANGULAR}) & \statutOK \\
+    Consultation du tableau de bord conseiller avant décision & \texttt{total=1}, \texttt{pending=1}, délai moyen non défini & \texttt{totalCount=1}, \texttt{pendingCount=1}, délai \texttt{—} & \statutOK \\
+    Décision \texttt{ACCEPTEE} avec motif obligatoire par \texttt{conseiller} & HTTP \texttt{200}, statut \texttt{ACCEPTEE}, horodatage et \texttt{eventId} & Statut \texttt{ACCEPTEE}, délai moyen \texttt{2 s}, \texttt{eventId} généré & \statutOK \\
+    Seconde décision sur un dossier déjà traité & Rejet HTTP \texttt{409 Conflict}, décision initiale conservée & HTTP \texttt{409} retourné ; statut inchangé & \statutOK \\
+    Association Telegram par code temporaire (\texttt{/link}) & Code généré côté Angular, liaison validée puis dissociation \texttt{204} & Liaison API et liaison réelle Telegram confirmées pour \texttt{ayoub} & \statutOK \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Résultats des tests fonctionnels du parcours de crédit.}
+  \label{tab:test-func}
+\end{table}
+
+\section{Tests de sécurité et de contrôle d'accès}
+\begin{table}[H]
+  \centering
+  \footnotesize
+  \renewcommand{\arraystretch}{1.22}
+  \begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{4.3cm} >{\raggedright\arraybackslash}p{3.8cm} >{\raggedright\arraybackslash}p{4.2cm} c@{}}
+    \toprule
+    \textbf{Scénario} & \textbf{Résultat attendu} & \textbf{Résultat obtenu} & \textbf{Statut} \\
+    \midrule
+    Obtention de jetons JWT Keycloak (\texttt{ayoub}, \texttt{saad}, \texttt{conseiller}) & Jetons valides avec rôles \texttt{CLIENT} / \texttt{CONSEILLER} & Jetons émis par \texttt{ebank-realm} et acceptés par les services & \statutOK \\
+    Appels sans jeton sur \texttt{credit-service}, \texttt{ebank-service}, \texttt{customer-ms}, \texttt{ebank-boot} & Rejet HTTP \texttt{401 Unauthorized} sur tous les endpoints & HTTP \texttt{401} observé sur l'ensemble des 4 microservices & \statutOK \\
+    Accès public Gateway aux chemins \texttt{/mcp} (3 serveurs MCP) & Rejet HTTP \texttt{403 Forbidden} par la Gateway & HTTP \texttt{403} sur \texttt{CREDIT}, \texttt{EBANK} et \texttt{CUSTOMER} & \statutOK \\
+    Isolation : \texttt{saad} lit la demande \texttt{CR-2026-536725} de \texttt{ayoub} & Rejet HTTP \texttt{403 Forbidden} côté serveur & HTTP \texttt{403} retourné par \texttt{credit-service} & \statutOK \\
+    RBAC : \texttt{saad} appelle \texttt{/dashboard}, \texttt{/decision}, \texttt{/api/audit} & Rejet HTTP \texttt{403 Forbidden} (réservé à \texttt{CONSEILLER}) & HTTP \texttt{403} sur chacun des 3 endpoints & \statutOK \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Résultats des tests de sécurité, d'isolation client et de RBAC.}
+  \label{tab:test-sec}
+\end{table}
+
+\section{Tests d'intégration et d'idempotence}
+\begin{table}[H]
+  \centering
+  \footnotesize
+  \renewcommand{\arraystretch}{1.22}
+  \begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{4.3cm} >{\raggedright\arraybackslash}p{3.8cm} >{\raggedright\arraybackslash}p{4.2cm} c@{}}
+    \toprule
+    \textbf{Scénario} & \textbf{Résultat attendu} & \textbf{Résultat obtenu} & \textbf{Statut} \\
+    \midrule
+    Propagation JWT OpenFeign (\texttt{ebank-service} $\rightarrow$ \texttt{customer-ms}) & HTTP \texttt{200}, compte enrichi avec l'objet \texttt{customer} & HTTP \texttt{200} avec données client complètes & \statutOK \\
+    Connexion MCP \texttt{ebank-boot} $\rightarrow$ \texttt{credit-mcp-server} & Initialisation MCP réussie et outils découverts & \texttt{credit-mcp-server} initialisé, statut \texttt{UP} & \statutOK \\
+    Consommation Kafka par \texttt{notification-service} & 1 notification créée pour \texttt{ayoub} après décision & 1 notification persistée avec \texttt{eventId} correspondant & \statutOK \\
+    Consommation Kafka par \texttt{audit-service} (extension) & 2 entrées (\texttt{CREATED} puis \texttt{DECIDED}) sur la même partition & 2 entrées persistées : \texttt{p2:0} et \texttt{p2:1} & \statutOK \\
+    Rejeu de l'événement de décision (\texttt{replay-event}, même \texttt{eventId}) & Aucun doublon dans \texttt{notification-service} ni dans \texttt{audit-service} & Compteurs inchangés après rejeu : 1 notification, 2 audits & \statutOK \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Résultats des tests d'intégration (OpenFeign, MCP, Kafka) et d'idempotence.}
+  \label{tab:test-int}
+\end{table}
+
+\section{Limites de la campagne de tests et vérifications complémentaires}
+Par rigueur méthodologique, plusieurs scénarios n'ont pas encore fait l'objet d'une exécution formalisée ou automatisée dans cette campagne et devront être vérifiés lors de la soutenance ou d'une itération suivante :
+\begin{itemize}
+  \item \textbf{Dépôt de crédit complet via Telegram et abandon avant confirmation :} la liaison \texttt{/link} et l'appel d'un outil MCP ont été validés sur Telegram, mais le scénario complet de soumission de crédit (\texttt{channel=TELEGRAM}) ainsi que le test d'interruption avant confirmation (\textbf{NON}) restent à exécuter en direct et à documenter par capture.
+  \item \textbf{Arrêt puis reprise de \texttt{notification-service} pendant une décision :} le comportement \texttt{auto-offset-reset=earliest} a été vérifié lors du redémarrage initial des consommateurs, mais le scénario dédié d'arrêt volontaire (\texttt{docker compose stop notification-service}) suivi d'une décision puis d'un redémarrage devra être exécuté explicitement lors de la démonstration.
+  \item \textbf{Démarrage à froid des partitions Kafka :} lors de la première exécution à vide, un démarrage concurrent des consommateurs avant la création des 3 partitions par \texttt{credit-service} a nécessité un redémarrage ponctuel de \texttt{notification-service} et \texttt{audit-service}. La pré-création du topic au démarrage du conteneur Kafka permettrait d'éliminer cette condition de course.
+  \item \textbf{Tests automatisés et tests de charge :} les suites JUnit / Spring MockMvc / EmbeddedKafka et les tests de montée en charge ne sont pas encore automatisés dans le pipeline de build.
+\end{itemize}
+
+% ============================================================================
+% CONCLUSION GENERALE ET PERSPECTIVES
+% ============================================================================
+\chapter*{Conclusion générale et perspectives}
+\addcontentsline{toc}{chapter}{Conclusion générale et perspectives}
+\markboth{Conclusion générale et perspectives}{Conclusion générale et perspectives}
+
+Ce projet a permis d'étendre la plateforme E-Bank avec un parcours complet et sécurisé de demande de crédit, unifiant les canaux Angular et Telegram (via MCP) autour d'un microservice métier unique (\texttt{credit-service}). L'intégration d'Apache Kafka a permis de découpler la prise de décision de la notification client (\texttt{notification-service}) et de la traçabilité réglementaire apportée par l'extension choisie, le \textbf{Journal d'audit} (\texttt{audit-service}).
+
+Sur le plan de la sécurité, le déploiement de Keycloak (OIDC / PKCE~S256) combiné à Spring Security OAuth~2.0 sur l'ensemble des microservices et au blocage public des endpoints MCP sur la Gateway établit une défense en profondeur cohérente. Les campagnes de vérification menées confirment l'isolation des données par client, l'application des rôles métier et l'idempotence des consommateurs Kafka face au rejeu.
+
+\section*{Perspectives d'évolution}
+Plusieurs axes d'amélioration permettraient de rapprocher cette architecture d'un déploiement bancaire de production :
+\begin{enumerate}
+  \item \textbf{Fiabilité transactionnelle (Transactional Outbox) :} remplacer la publication \texttt{afterCommit()} par une table d'outbox couplée à un relais CDC (Debezium) sur PostgreSQL afin de supprimer toute fenêtre de perte d'événement entre la base de données et Kafka.
+  \item \textbf{Gestion des erreurs Kafka :} introduire une politique de réessais exponentiels associée à une \textit{Dead Letter Queue} (DLQ) et pré-initialiser le topic \texttt{credit-events} avant le démarrage des consommateurs.
+  \item \textbf{Observabilité distribuée :} instrumenter l'ensemble des microservices (y compris \texttt{ebank-boot} et les consommateurs Kafka) avec OpenTelemetry et Grafana Tempo afin de suivre une requête de bout en bout.
+  \item \textbf{Automatisation des tests :} compléter le dépôt par des tests d'intégration automatisés (\textit{Testcontainers} avec Kafka et Keycloak) intégrés dans une chaîne CI/CD.
+\end{enumerate}
+
+
+% ============================================================================
+% ANNEXES
+% ============================================================================
+\appendix
+\renewcommand{\chaptername}{Annexe}
+\chapter{Matrice des endpoints REST et des autorisations}
+
+Le tableau~\ref{tab:api-matrix} récapitule les principaux endpoints exposés via la passerelle API (\nolinkurl{http://localhost:9999}) ainsi que les règles de contrôle d'accès appliquées côté serveur.
+
+\begin{table}[H]
+  \centering
+  \scriptsize
+  \renewcommand{\arraystretch}{1.22}
+  \begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}p{5.9cm} >{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Méthode} & \textbf{Chemin (via Gateway)} & \textbf{Rôle requis} & \textbf{Règle d'autorisation serveur} \\
+    \midrule
+    \texttt{POST} & \nolinkurl{/CREDIT-SERVICE/api/credits} & \texttt{CLIENT} & \texttt{clientId} extrait du JWT (\nolinkurl{preferred_username}) \\
+    \texttt{GET} & \nolinkurl{/CREDIT-SERVICE/api/credits/my} & \texttt{CLIENT} & Uniquement les dossiers du client connecté \\
+    \texttt{GET} & \nolinkurl{/CREDIT-SERVICE/api/credits/{ref}} & \texttt{CLIENT} / \texttt{CONSEILLER} & \texttt{403} si un client consulte le dossier d'un autre client \\
+    \texttt{GET} & \nolinkurl{/CREDIT-SERVICE/api/credits} & \texttt{CONSEILLER} & Liste filtrable (statut, canal, période) \\
+    \texttt{GET} & \nolinkurl{/CREDIT-SERVICE/api/credits/dashboard} & \texttt{CONSEILLER} & Indicateurs consolidés et délai moyen par période \\
+    \texttt{POST} & \nolinkurl{/CREDIT-SERVICE/api/credits/{ref}/decision} & \texttt{CONSEILLER} & Motif obligatoire ; \texttt{409} si dossier déjà traité \\
+    \texttt{POST} & \nolinkurl{/CREDIT-SERVICE/api/credits/{ref}/replay-event} & \texttt{CONSEILLER} & Rejoue le dernier événement Kafka (même \texttt{eventId}) \\
+    \texttt{POST} & \nolinkurl{/CREDIT-SERVICE/api/telegram-link/code} & \texttt{CLIENT} & Génère un code à usage unique (TTL 15 min) \\
+    \texttt{GET} & \nolinkurl{/NOTIFICATION-SERVICE/api/notifications/my} & \texttt{CLIENT} & Notifications propres au client connecté \\
+    \texttt{POST} & \nolinkurl{/NOTIFICATION-SERVICE/api/notifications/{id}/read} & \texttt{CLIENT} & \texttt{403} si notification d'un autre client \\
+    \texttt{GET} & \nolinkurl{/AUDIT-SERVICE/api/audit} & \texttt{CONSEILLER} & Journal d'audit global ou filtré par référence \\
+    \texttt{ANY} & \nolinkurl{/*-SERVICE/mcp/**}, \nolinkurl{/internal/**} & Interne & Bloqué \texttt{403} sur l'API Gateway publique \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Matrice des endpoints API et des contrôles d'accès côté serveur.}
+  \label{tab:api-matrix}
+\end{table}
+
+\section{Variables d'environnement et lancement}
+Les clés API et secrets ne sont jamais versionnés (le fichier \texttt{.env} est exclu par \texttt{.gitignore}). Le fichier modèle \texttt{.env.example} documente les variables attendues avant le lancement de la pile :
+
+\begin{lstlisting}[language=bash,caption={Préparation de l'environnement et lancement de la plateforme Docker Compose}]
+# 1. Creer le fichier .env local a partir du modele (sans le versionner)
+cp .env.example .env
+
+# 2. Construire et demarrer les 12 conteneurs
+docker compose up -d --build
+
+# 3. Verifier l'etat des services
+docker compose ps
+\end{lstlisting}
+
+\end{document}
