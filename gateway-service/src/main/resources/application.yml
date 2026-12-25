@@ -1,43 +1,71 @@
 spring:
   cloud:
     gateway:
-      discovery:
-        locator:
-          enabled: true
-          lower-case-service-id: false
-      routes:
-        - id: ebank-service
-          uri: lb://EBANK-SERVICE
-          predicates:
-            - Path=/EBANK-SERVICE/**
-          filters:
-            - StripPrefix=1
-        - id: customer-ms
-          uri: lb://CUSTOMER-MS
-          predicates:
-            - Path=/CUSTOMER-MS/**
-          filters:
-            - StripPrefix=1
-        - id: ebank-boot
-          uri: lb://EBANK-BOOT
-          predicates:
-            - Path=/EBANK-BOOT/**
-          filters:
-            - StripPrefix=1
-      globalcors:
-        cors-configurations:
-          '[/**]':
-            allowedOriginPatterns: "*"
-            allowedMethods:
-              - GET
-              - POST
-              - PUT
-              - DELETE
-              - OPTIONS
-              - HEAD
-              - PATCH
-            allowedHeaders: "*"
-            allowCredentials: true
+      server:
+        webflux:
+          discovery:
+            locator:
+              enabled: true
+              lower-case-service-id: false
+          routes:
+            # Block public access to internal MCP & internal endpoints
+            - id: block-internal-endpoints
+              uri: no://op
+              order: -1
+              predicates:
+                - Path=/CREDIT-SERVICE/mcp/**,/CREDIT-SERVICE/internal/**,/EBANK-SERVICE/mcp/**,/CUSTOMER-MS/mcp/**
+              filters:
+                - SetStatus=403
+            - id: ebank-service
+              uri: lb://EBANK-SERVICE
+              predicates:
+                - Path=/EBANK-SERVICE/**
+              filters:
+                - StripPrefix=1
+            - id: customer-ms
+              uri: lb://CUSTOMER-MS
+              predicates:
+                - Path=/CUSTOMER-MS/**
+              filters:
+                - StripPrefix=1
+            - id: ebank-boot
+              uri: lb://EBANK-BOOT
+              predicates:
+                - Path=/EBANK-BOOT/**
+              filters:
+                - StripPrefix=1
+            - id: credit-service
+              uri: lb://CREDIT-SERVICE
+              predicates:
+                - Path=/CREDIT-SERVICE/**
+              filters:
+                - StripPrefix=1
+            - id: notification-service
+              uri: lb://NOTIFICATION-SERVICE
+              predicates:
+                - Path=/NOTIFICATION-SERVICE/**
+              filters:
+                - StripPrefix=1
+            - id: audit-service
+              uri: lb://AUDIT-SERVICE
+              predicates:
+                - Path=/AUDIT-SERVICE/**
+              filters:
+                - StripPrefix=1
+          globalcors:
+            cors-configurations:
+              '[/**]':
+                allowedOriginPatterns: "*"
+                allowedMethods:
+                  - GET
+                  - POST
+                  - PUT
+                  - DELETE
+                  - OPTIONS
+                  - HEAD
+                  - PATCH
+                allowedHeaders: "*"
+                allowCredentials: true
 
 management:
   endpoints:
