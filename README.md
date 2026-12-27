@@ -1,45 +1,191 @@
-# E-Bank Microservices — Parcours Sécurisé de Demande de Crédit
+# E-Bank — Gestion Sécurisée des Demandes de Crédit
 
-Travail complémentaire individuel — **Ayoub EL HOUANI**  
-Encadrant : **Pr. Mohamed YOUSSFI** — ENSET Mohammedia (2026–2027)
+Plateforme microservices bancaire étendue avec un parcours complet de demande de crédit (dépôt **Angular** et **Telegram via MCP**, décision conseiller motivée, événements **Apache Kafka**, notifications idempotentes, sécurité **Keycloak OIDC / OAuth 2.0**) et l'extension **Journal d'audit**.
 
-Application E-Bank étendue avec :
-- **Dépôt de demande de crédit multi-canal** : Angular **et** Chatbot Telegram via **MCP** (`credit-service`)
-- **Tableau de bord conseiller** : compteurs en attente / acceptées / refusées, délai moyen dépôt → décision et filtre par période
-- **Apache Kafka (KRaft)** : publication après commit DB (`credit-events`, clé = `reference`, identifiant unique `eventId`)
-- **Microservice de notifications idempotent** (`notification-service`)
-- **Sécurité Keycloak (OIDC / PKCE S256 + OAuth 2.0 / Spring Security)** appliquée côté serveur sur l'ensemble des microservices (`CLIENT` / `CONSEILLER`)
-- **Extension choisie : Journal d'audit (`audit-service`)** — consommateur Kafka indépendant (`audit-group`) conservant l'historique immuable des dépôts et décisions, consultable par référence par le conseiller.
+| Auteur | Encadrant | Établissement | Année | Rapport PDF |
+| :--- | :--- | :--- | :---: | :--- |
+| Ayoub EL HOUANI | Pr. Mohamed YOUSSFI | ENSET Mohammedia | 2026–2027 | [Télécharger le rapport](docs/report/rapport-ebank-credit-ayoub-elhouani.pdf) |
 
 ---
 
-## Architecture et rapport
+## Sommaire
 
-- Schéma d'architecture et séquences Mermaid : [docs/architecture.md](docs/architecture.md)
-- Rapport académique PDF : [docs/report/rapport-ebank-credit-ayoub-elhouani.pdf](docs/report/rapport-ebank-credit-ayoub-elhouani.pdf) (source LaTeX : [docs/report/main.tex](docs/report/main.tex))
+- [Architecture globale](#architecture-globale)
+- [Services et ports](#services-et-ports)
+- [Démarrage rapide](#démarrage-rapide)
+- [Comptes de démonstration](#comptes-de-démonstration)
+- [Kafka et sécurité](#kafka-et-sécurité)
+- [Scénarios de test](#scénarios-de-test)
+- [Limites connues](#limites-connues)
+- [Captures d'écran](#captures-décran)
 
-### Services et ports
+---
 
-| Service | Port | Description |
+## Architecture globale
+
+```mermaid
+flowchart LR
+    subgraph Clients["Canaux utilisateurs"]
+        WEB["Navigateur Web\nClient / Conseiller"]
+        TG["Application Telegram"]
+    end
+
+    subgraph Auth["Identité"]
+        KC["Keycloak 26\nRealm: ebank-realm\n:8080"]
+    end
+
+    subgraph Edge["Entrée & découverte"]
+        ANG["angular-front\nAngular 22 + Nginx\n:80"]
+        GW["gateway-service\nSpring Cloud Gateway\n:9999 · bloque /mcp"]
+        EUR["discovery-service\nEureka Server\n:8761"]
+    end
+
+    subgraph Core["Microservices métier (protégés JWT)"]
+        CUST["customer-ms\nClients + MCP\n:8087"]
+        EBK["ebank-service\nComptes + Feign + MCP\n:8081"]
+        BOT["ebank-boot\nSpring AI + Telegram\nClient MCP · :8090"]
+        CRED["credit-service\nREST + MCP + Kafka\nDB H2 · :8088"]
+        NOTIF["notification-service\nnotification-group\nDB H2 · :8089"]
+        AUDIT["audit-service (Ext.)\naudit-group\nDB H2 · :8086"]
+    end
+
+    subgraph Messaging["Apache Kafka"]
+        KF[("Kafka KRaft\ncredit-events\n3 partitions · clé = ref\n:9094")]
+        KUI["ebank-kafka-ui\n:8085"]
+    end
+
+    WEB <-->|OIDC PKCE| KC
+    WEB <--> ANG
+    ANG -->|Bearer JWT| GW
+    GW --> CRED
+    GW --> NOTIF
+    GW --> AUDIT
+    GW --> CUST
+    GW --> EBK
+    GW --> BOT
+    EBK -->|Feign + JWT| CUST
+
+    TG <-->|Long Polling| BOT
+    BOT -->|"/internal/telegram-link/bind"| CRED
+    BOT -->|MCP Streamable HTTP| CRED
+    BOT -->|MCP| CUST
+    BOT -->|MCP| EBK
+
+    CRED -.->|JWK Set| KC
+    NOTIF -.->|JWK Set| KC
+    AUDIT -.->|JWK Set| KC
+    CUST -.->|JWK Set| KC
+    EBK -.->|JWK Set| KC
+    BOT -.->|JWK Set| KC
+
+    CRED -->|afterCommit| KF
+    KF -->|CREDIT_DECIDED| NOTIF
+    KF -->|CREATED & DECIDED| AUDIT
+    KUI --- KF
+
+    GW -.-> EUR
+    CRED -.-> EUR
+    NOTIF -.-> EUR
+    AUDIT -.-> EUR
+    CUST -.-> EUR
+    EBK -.-> EUR
+    BOT -.-> EUR
+```
+
+<details>
+<summary><strong>Voir le diagramme de séquence complet (dépôts Angular & Telegram, décision conseiller, Kafka)</strong></summary>
+
+```mermaid
+sequenceDiagram
+    actor C as Client
+    participant A as Angular + Keycloak
+    participant T as Telegram Bot (ebank-boot)
+    participant CR as credit-service (REST + MCP)
+    participant K as Kafka (credit-events)
+    participant N as notification-service
+    participant AU as audit-service (Ext.)
+    actor ADV as Conseiller
+
+    Note over C,A: Parcours 1 — Dépôt depuis Angular
+    C->>A: Montant, durée + confirmation
+    A->>CR: POST /api/credits (Bearer JWT CLIENT)
+    CR->>CR: Save DB (EN_ATTENTE, ref=CR-...)
+    CR-->>K: CREDIT_CREATED (afterCommit, clé=ref)
+    CR-->>A: 201 Created (reference)
+
+    Note over C,T: Parcours 2 — Dépôt depuis Telegram (MCP)
+    C->>A: Génère un code unique (/api/telegram-link/code)
+    C->>T: /link EBK-XXXXXX
+    T->>CR: POST /internal/telegram-link/bind
+    CR-->>T: Identité vérifiée liée au chatId
+    C->>T: Montant et durée
+    T->>CR: MCP checkTelegramLink(chatId)
+    T-->>C: Récapitulatif + confirmation (OUI / NON)
+    C->>T: OUI
+    T->>CR: MCP submitCreditRequest(..., confirmed=true)
+    CR->>CR: Save DB (TELEGRAM, EN_ATTENTE)
+    CR-->>K: CREDIT_CREATED (afterCommit, clé=ref)
+    CR-->>T: Référence CR-...
+    K-->>AU: Consomme CREDIT_CREATED (audit-group)
+
+    Note over ADV,AU: Décision conseiller & diffusion
+    ADV->>CR: POST /api/credits/{ref}/decision (JWT CONSEILLER)
+    CR->>CR: Save DB (ACCEPTEE / REFUSEE + motif)
+    CR-->>K: CREDIT_DECIDED (afterCommit, clé=ref)
+    K-->>N: notification-group (idempotent eventId)
+    K-->>AU: audit-group (idempotent eventId)
+    C->>N: GET /api/notifications/my (JWT CLIENT)
+```
+
+</details>
+
+---
+
+## Services et ports
+
+| Service | Port | Rôle |
 | :--- | :---: | :--- |
-| **angular-front** | `80` | Interface web Angular 22 + Keycloak OIDC PKCE (`http://localhost`) |
-| **gateway-service** | `9999` | API Gateway Spring Cloud — bloque `/mcp/**` et `/internal/**` en `403` |
-| **discovery-service** | `8761` | Netflix Eureka Server (`http://localhost:8761`) |
-| **keycloak** | `8080` | Serveur d'identité OAuth 2.0 / OIDC — realm `ebank-realm` auto-importé (`http://localhost:8080`) |
-| **kafka** | `9094` | Broker Apache Kafka 3.9 KRaft (interne `kafka:9092`, externe `localhost:9094`) |
-| **ebank-kafka-ui** | `8085` | Interface de visualisation Kafka (`http://localhost:8085`) |
-| **credit-service** | `8088` | Demandes de crédit, lien Telegram, MCP Server, producteur Kafka (JWT + H2) |
-| **notification-service** | `8089` | Consommateur Kafka `notification-group` idempotent sur `eventId` (JWT + H2) |
-| **audit-service** | `8086` | **Extension** : consommateur Kafka indépendant `audit-group` (JWT + H2) |
-| **ebank-boot** | `8090` | Agent IA Spring AI (Groq) + Bot Telegram + client MCP (HTTP protégé JWT) |
-| **customer-ms** | `8087` | Microservice clients + MCP Server (HTTP protégé JWT) |
-| **ebank-service** | `8081` | Microservice comptes bancaires + MCP Server + Feign JWT (HTTP protégé JWT) |
+| `angular-front` | `80` | Interface web Angular 22 + Nginx ([localhost](http://localhost)) |
+| `gateway-service` | `9999` | API Gateway Spring Cloud (bloque `/mcp/**` et `/internal/**` en `403`) |
+| `discovery-service` | `8761` | Registre Netflix Eureka ([localhost:8761](http://localhost:8761)) |
+| `keycloak` | `8080` | Serveur OIDC / OAuth 2.0 — realm `ebank-realm` ([localhost:8080](http://localhost:8080)) |
+| `kafka` | `9094` | Broker Apache Kafka 3.9 KRaft (interne `kafka:9092`) |
+| `ebank-kafka-ui` | `8085` | Interface Kafka UI ([localhost:8085](http://localhost:8085)) |
+| `credit-service` | `8088` | Demandes de crédit, lien Telegram, MCP Server, producteur Kafka (H2 + JWT) |
+| `notification-service` | `8089` | Consommateur Kafka `notification-group` idempotent (H2 + JWT) |
+| `audit-service` | `8086` | **Extension** : consommateur Kafka indépendant `audit-group` (H2 + JWT) |
+| `ebank-boot` | `8090` | Agent IA Spring AI (Groq) + Bot Telegram + client MCP (HTTP JWT) |
+| `customer-ms` | `8087` | Microservice clients + MCP Server (HTTP JWT) |
+| `ebank-service` | `8081` | Microservice comptes + MCP Server + Feign JWT (HTTP JWT) |
 
 ---
 
-## Comptes de démonstration (Keycloak — realm `ebank-realm`)
+## Démarrage rapide
 
-Les utilisateurs de démonstration sont définis dans [`keycloak/realm-ebank.json`](keycloak/realm-ebank.json) :
+```bash
+# 1. Créer la configuration locale (exclue de Git)
+cp .env.example .env
+# Renseigner GROQ_API_KEY et TELEGRAM_BOT_TOKEN dans .env
+
+# 2. Construire et démarrer les 12 conteneurs
+docker compose up -d --build
+
+# 3. Vérifier l'état des services
+docker compose ps
+```
+
+> **Démarrage à froid Kafka :** au tout premier lancement sur un volume Kafka vide, si `notification-service` ou `audit-service` s'abonnent avant la création des 3 partitions par `credit-service`, relancez :
+> ```bash
+> docker compose restart notification-service audit-service
+> ```
+
+Arrêter la plateforme : `docker compose down`
+
+---
+
+## Comptes de démonstration
+
+Préconfigurés dans [`keycloak/realm-ebank.json`](keycloak/realm-ebank.json) (realm `ebank-realm`) :
 
 | Utilisateur | Rôle |
 | :--- | :--- |
@@ -47,136 +193,90 @@ Les utilisateurs de démonstration sont définis dans [`keycloak/realm-ebank.jso
 | `saad` | `CLIENT` |
 | `conseiller` | `CONSEILLER` |
 
-> Consultez [`keycloak/realm-ebank.json`](keycloak/realm-ebank.json) en local pour les mots de passe de démonstration (ne pas publier de vrais secrets dans `.env`). Console d'administration Keycloak : `http://localhost:8080`.
+*(Consultez [`keycloak/realm-ebank.json`](keycloak/realm-ebank.json) en local pour les identifiants de test.)*
 
 ---
 
-## Configuration `.env`
+## Kafka et sécurité
 
-Copiez `.env.example` vers `.env` (exclu de Git via `.gitignore`) et renseignez vos variables locales :
+**Apache Kafka (`credit-events`)**
+- Mode **KRaft** (sans ZooKeeper), **3 partitions**, facteur de réplication `1`.
+- **Clé** : `reference` (`CR-YYYY-NNNNNN`) — garantit l'ordre des événements d'un même dossier.
+- **Format JSON** : `eventId` (UUID unique), `eventType` (`CREDIT_CREATED` / `CREDIT_DECIDED`), `reference`, `clientId`, `amount`, `durationMonths`, `channel`, `status`, `motif`, `advisorId`, `createdAt`, `decidedAt`, `occurredAt`.
+- **Publication** : `TransactionSynchronization.afterCommit()` (`acks=all`, `enable.idempotence=true`).
+- **Consommateurs indépendants** :
+  - `notification-group` (`notification-service`) : traite `CREDIT_DECIDED` uniquement, idempotent (`existsByEventId` + contrainte `UNIQUE`).
+  - `audit-group` (`audit-service`) : trace `CREDIT_CREATED` **et** `CREDIT_DECIDED` avec partition/offset, idempotent sur `eventId`.
 
-```bash
-cp .env.example .env
-```
-
-Variables attendues : `GROQ_API_KEY`, `TELEGRAM_BOT_TOKEN`, `INTERNAL_MCP_KEY`, `KEYCLOAK_ADMIN`, `KEYCLOAK_ADMIN_PASSWORD`.
-
----
-
-## Lancement
-
-```bash
-# Construire et démarrer les 12 conteneurs
-docker compose up -d --build
-
-# Vérifier l'état des conteneurs
-docker compose ps
-
-# Arrêter la plateforme
-docker compose down
-```
-
-> **Note démarrage à froid :** au tout premier lancement avec un volume Kafka vide, si `notification-service` ou `audit-service` s'abonnent au topic `credit-events` avant la création des 3 partitions par `credit-service`, relancez simplement :
-> ```bash
-> docker compose restart notification-service audit-service
-> ```
+**Sécurité (Keycloak + Spring Security OAuth 2.0)**
+- **Angular** : OIDC **PKCE S256**, intercepteur `Bearer JWT`, `authGuard` et `roleGuard` (aucune donnée visible avant connexion).
+- **Gateway** : bloque publiquement `/CREDIT-SERVICE/mcp/**`, `/CREDIT-SERVICE/internal/**`, `/EBANK-SERVICE/mcp/**` et `/CUSTOMER-MS/mcp/**` (`403`).
+- **Backend** : validation JWT côté serveur sur les 6 microservices métier, propagation JWT via OpenFeign (`ebank-service → customer-ms`), isolation stricte par client (`403`) et décision définitive (`409` si déjà traitée).
 
 ---
 
-## Configuration Kafka
+## Scénarios de test
 
-- **Mode** : KRaft (sans ZooKeeper), image `apache/kafka:3.9.0`
-- **Topic** : `credit-events` (3 partitions, facteur de réplication 1)
-- **Clé de message** : `reference` de la demande (ex. `CR-2026-536725`) — garantit l'ordre des événements d'un même dossier dans la même partition
-- **Format** : JSON pur contenant `eventId` (UUID unique), `eventType` (`CREDIT_CREATED` ou `CREDIT_DECIDED`), `reference`, `clientId`, `clientEmail`, `amount`, `durationMonths`, `channel`, `status`, `motif`, `advisorId`, `createdAt`, `decidedAt`, `occurredAt`
-- **Groupes de consommateurs** :
-  - `notification-group` (`notification-service`) — traite `CREDIT_DECIDED`, déduplication stricte sur `eventId` (vérification préalable + contrainte `UNIQUE`)
-  - `audit-group` (`audit-service`) — traite `CREDIT_CREATED` **et** `CREDIT_DECIDED`, déduplication stricte sur `eventId`
-- **Publication** : déclenchée via `TransactionSynchronization.afterCommit()` **après** l'enregistrement en base de données (`acks=all`, `enable.idempotence=true`).
-
----
-
-## Scénarios de démonstration et de test
-
-### 1. Double dépôt (Angular + Telegram)
-1. Connectez-vous sur `http://localhost` avec **`ayoub`**.
-2. Ouvrez **Demandes de crédit**, saisissez un montant (ex. `50000` DH) et une durée (`24` mois), cliquez sur **Vérifier et continuer**, puis **Confirmer le dépôt** et notez la référence (`CR-...`).
-3. Ouvrez **Telegram** (`/telegram-link`), cliquez sur **Générer un code d'association**, puis envoyez `/link EBK-XXXXXX` au bot Telegram.
-4. Sur Telegram, demandez un autre crédit (ex. *« Je souhaite un crédit de 80000 DH sur 36 mois »*). Le bot récapitule et attend votre confirmation explicite (**OUI**).
-5. Répondez **OUI** et notez la deuxième référence (`CR-...`).
-6. Vérifiez que **les deux demandes** (`ANGULAR` et `TELEGRAM`) apparaissent dans **Demandes de crédit** sur Angular.
-
-### 2. Échange Telegram interrompu avant confirmation
-1. Sur Telegram, demandez un crédit (ex. *« Je veux un crédit de 30000 DH sur 12 mois »*).
-2. Le bot affiche le récapitulatif et demande confirmation.
-3. Répondez **NON** (ou interrompez l'échange).
-4. Vérifiez qu'aucune nouvelle demande n'est créée.
-
-### 3. Traitement par le conseiller et tableau de bord
-1. Déconnectez-vous puis connectez-vous avec **`conseiller`**.
-2. Ouvrez **Tableau de bord** : vérifiez les demandes `ANGULAR` et `TELEGRAM`, les indicateurs KPI et le filtre de période.
-3. Traitez la demande (`ACCEPTEE` ou `REFUSEE` avec motif obligatoire). Une seconde décision sur le même dossier renvoie **`409 Conflict`**.
-4. Reconnectez-vous en tant que **`ayoub`** et vérifiez le statut ainsi que la notification reçue dans **Notifications**.
-
-### 4. Sécurité, RBAC et isolation client
-1. Sans jeton JWT, vérifiez que `GET /CREDIT-SERVICE/api/credits/my`, `GET /EBANK-SERVICE/bankAccounts/`, `GET /CUSTOMER-MS/customers/` et `GET /EBANK-BOOT/chat?query=test` renvoient **`401 Unauthorized`**.
-2. Connecté avec **`saad`**, vérifiez que la lecture du dossier de `ayoub` (`GET /CREDIT-SERVICE/api/credits/<REF_AYOUB>`) renvoie **`403 Forbidden`**.
-3. Avec **`saad`**, vérifiez que `/dashboard`, `/decision` et `/AUDIT-SERVICE/api/audit` renvoient **`403 Forbidden`**.
-4. Vérifiez que les endpoints publics `http://localhost:9999/{CREDIT-SERVICE,EBANK-SERVICE,CUSTOMER-MS}/mcp` renvoient **`403 Forbidden`**.
-
-### 5. Résilience Kafka (arrêt / redémarrage) et idempotence (rejeu)
-1. Arrêtez le consommateur de notifications :
-   ```bash
-   docker compose stop notification-service
-   ```
-2. En tant que **`conseiller`**, traitez une nouvelle demande de crédit.
-3. Redémarrez le consommateur :
-   ```bash
-   docker compose start notification-service
-   ```
-4. Vérifiez que **`ayoub`** reçoit bien la notification rattrapée depuis Kafka.
-5. Dans le **Tableau de bord**, cliquez sur **Rejouer** sur la demande traitée (republie le même événement avec le **même `eventId`** sur `credit-events`).
-6. Vérifiez dans **Notifications** et **Journal d'audit** qu'**aucun doublon** n'est créé.
-
-### 6. Extension — Journal d'audit (`audit-service`)
-1. Connecté avec **`conseiller`**, ouvrez **Journal d'audit**.
-2. Recherchez une référence (`CR-...`).
-3. Vérifiez la trace complète : `CREDIT_CREATED` puis `CREDIT_DECIDED`, canal, conseiller, motif, partition et offset Kafka.
+| # | Scénario | Résultat attendu |
+| :-: | :--- | :--- |
+| 1 | Dépôt Angular (`ayoub` → **Demandes de crédit**) | `201 Created`, référence `CR-...`, statut `EN_ATTENTE` |
+| 2 | Dépôt Telegram via MCP (`/link EBK-XXXXXX` → récapitulatif → `OUI`) | Demande `TELEGRAM` créée et visible dans Angular |
+| 3 | Échange Telegram interrompu (`NON` avant confirmation) | Aucune demande enregistrée |
+| 4 | Traitement conseiller (**Tableau de bord** → décision + motif) | KPIs + délai moyen mis à jour ; seconde décision → `409 Conflict` |
+| 5 | Appels sans jeton JWT (`credit`, `ebank`, `customer`, `ebank-boot`) | `401 Unauthorized` |
+| 6 | Isolation client (`saad` lit le dossier de `ayoub` / endpoints `CONSEILLER`) | `403 Forbidden` |
+| 7 | Accès public Gateway aux chemins `/mcp` | `403 Forbidden` |
+| 8 | Résilience (`docker compose stop/start notification-service`) | Notification rattrapée depuis Kafka |
+| 9 | Rejeu Kafka (bouton **Rejouer**, même `eventId`) | `0` doublon dans Notifications et Journal d'audit |
+| 10 | Extension **Journal d'audit** (`conseiller` → recherche par `reference`) | Trace `CREATED` puis `DECIDED` avec partition/offset |
 
 ---
 
 ## Limites connues
 
-- **Publication post-commit (`afterCommit`)** : évite de publier un événement avant validation en base, mais ne remplace pas un patron *Transactional Outbox* (Debezium / table d'outbox) en cas de panne entre le commit DB et l'envoi Kafka.
-- **Outils MCP préexistants** : les outils MCP de `credit-service` filtrent strictement par `clientId` lié au `telegramChatId`, mais l'outil `findAll` préexistant de `customer-ms` (et ceux de `ebank-service`) ne filtrent pas encore par rôle/propriété dans la couche MCP.
+- **Double écriture `afterCommit()`** : empêche la publication d'une transaction annulée, mais ne remplace pas un patron *Transactional Outbox* (table d'outbox + CDC Debezium) en cas de panne entre le commit DB et l'envoi Kafka.
+- **Outils MCP préexistants** : les outils MCP de `credit-service` filtrent strictement par `clientId` vérifié, mais l'outil `findAll` préexistant de `customer-ms` (et ceux de `ebank-service`) n'appliquent pas encore de filtrage par rôle/propriété dans la couche MCP.
 
 ---
 
 ## Captures d'écran
 
-Toutes les captures ci-dessous sont recadrées et anonymisées (adresses e-mail personnelles, mots de passe et codes temporaires masqués).
+Toutes les captures sont recadrées et anonymisées (adresses e-mail, mots de passe et codes temporaires masqués).
 
 ### Authentification & Keycloak (`ebank-realm`)
-![Page d'accueil publique](docs/report/figures/01-home-login.png)
-![Formulaire de connexion Keycloak](docs/report/figures/02-keycloak-login.png)
-![Keycloak Admin — Utilisateurs](docs/report/figures/12-keycloak-admin-users.png)
-![Keycloak Admin — Client ebank-angular](docs/report/figures/13-keycloak-admin-client.png)
-![Keycloak Admin — Rôles CLIENT et CONSEILLER](docs/report/figures/14-keycloak-admin-roles.png)
+| Accueil public | Connexion Keycloak |
+| :---: | :---: |
+| ![Accueil public](docs/report/figures/01-home-login.png) | ![Connexion Keycloak](docs/report/figures/02-keycloak-login.png) |
+
+| Utilisateurs | Rôles |
+| :---: | :---: |
+| ![Keycloak Users](docs/report/figures/12-keycloak-admin-users.png) | ![Keycloak Roles](docs/report/figures/14-keycloak-admin-roles.png) |
+
+![Keycloak Client ebank-angular](docs/report/figures/13-keycloak-admin-client.png)
 
 ### Espace Client Angular
-![Accueil client authentifié](docs/report/figures/03-client-home.png)
-![Dépôt et suivi des demandes de crédit](docs/report/figures/04-client-credits.png)
-![Association Telegram par code temporaire](docs/report/figures/05-client-telegram-link.png)
-![Notifications Kafka de décision](docs/report/figures/06-client-notifications.png)
+| Accueil client | Demandes de crédit |
+| :---: | :---: |
+| ![Accueil client](docs/report/figures/03-client-home.png) | ![Demandes de crédit](docs/report/figures/04-client-credits.png) |
+
+| Association Telegram | Notifications Kafka |
+| :---: | :---: |
+| ![Association Telegram](docs/report/figures/05-client-telegram-link.png) | ![Notifications](docs/report/figures/06-client-notifications.png) |
 
 ### Canaux conversationnels (Telegram MCP & Assistant IA)
-![Conversation Telegram réelle avec appel MCP](docs/report/figures/11-telegram-conversation.png)
-![Interface Assistant IA](docs/report/figures/15-assistant-ia.png)
+| Conversation Telegram | Assistant IA (`/bot`) |
+| :---: | :---: |
+| <img src="docs/report/figures/11-telegram-conversation.png" width="260" alt="Conversation Telegram" /> | ![Assistant IA](docs/report/figures/15-assistant-ia.png) |
 
 ### Espace Conseiller & Journal d'audit (Extension)
 ![Tableau de bord conseiller](docs/report/figures/07-advisor-dashboard.png)
-![Journal d'audit Kafka](docs/report/figures/08-advisor-audit-journal.png)
+![Journal d'audit](docs/report/figures/08-advisor-audit-journal.png)
 
-### Supervision de l'infrastructure (Eureka & Kafka UI)
-![Registre Netflix Eureka](docs/report/figures/09-eureka-discovery.png)
-![Kafka UI — Topic credit-events](docs/report/figures/10-kafka-ui.png)
+### Supervision (Eureka & Kafka UI)
+| Netflix Eureka | Kafka UI (`credit-events`) |
+| :---: | :---: |
+| ![Eureka](docs/report/figures/09-eureka-discovery.png) | ![Kafka UI](docs/report/figures/10-kafka-ui.png) |
+
+---
+
+*Documentation détaillée complémentaire : [docs/architecture.md](docs/architecture.md) · Rapport complet : [rapport-ebank-credit-ayoub-elhouani.pdf](docs/report/rapport-ebank-credit-ayoub-elhouani.pdf)*
