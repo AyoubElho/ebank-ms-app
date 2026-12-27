@@ -246,36 +246,46 @@ Toutes les captures sont recadrées et anonymisées (adresses e-mail, mots de pa
 ### Authentification & Keycloak (`ebank-realm`)
 | Accueil public | Connexion Keycloak |
 | :---: | :---: |
-| ![Accueil public](docs/report/figures/01-home-login.png) | ![Connexion Keycloak](docs/report/figures/02-keycloak-login.png) |
+| ![Accueil public](docs/report/figures/01-home-login.png)<br><sub>*Aucune donnée bancaire ni lien privé n'est accessible avant connexion.*</sub> | ![Connexion Keycloak](docs/report/figures/02-keycloak-login.png)<br><sub>*Authentification centralisée OpenID Connect (PKCE S256) sur `ebank-realm`.*</sub> |
 
-| Utilisateurs | Rôles |
+| Utilisateurs (`ebank-realm`) | Rôles métier |
 | :---: | :---: |
-| ![Keycloak Users](docs/report/figures/12-keycloak-admin-users.png) | ![Keycloak Roles](docs/report/figures/14-keycloak-admin-roles.png) |
+| ![Keycloak Users](docs/report/figures/12-keycloak-admin-users.png)<br><sub>*Comptes de démonstration (`ayoub`, `saad`, `conseiller`) — e-mails masqués.*</sub> | ![Keycloak Roles](docs/report/figures/14-keycloak-admin-roles.png)<br><sub>*Rôles `CLIENT` et `CONSEILLER` appliqués côté serveur via Spring Security.*</sub> |
 
-![Keycloak Client ebank-angular](docs/report/figures/13-keycloak-admin-client.png)
+<p align="center">
+  <img src="docs/report/figures/13-keycloak-admin-client.png" width="760" alt="Keycloak Client ebank-angular" /><br>
+  <sub>*Configuration OpenID Connect du client public `ebank-angular` (Root URL, Redirect URIs, PKCE).*</sub>
+</p>
 
 ### Espace Client Angular
 | Accueil client | Demandes de crédit |
 | :---: | :---: |
-| ![Accueil client](docs/report/figures/03-client-home.png) | ![Demandes de crédit](docs/report/figures/04-client-credits.png) |
+| ![Accueil client](docs/report/figures/03-client-home.png)<br><sub>*Navigation filtrée selon le rôle `CLIENT` et badge des notifications non lues.*</sub> | ![Demandes de crédit](docs/report/figures/04-client-credits.png)<br><sub>*Formulaire de dépôt Angular avec étape de confirmation et historique multi-canal.*</sub> |
 
 | Association Telegram | Notifications Kafka |
 | :---: | :---: |
-| ![Association Telegram](docs/report/figures/05-client-telegram-link.png) | ![Notifications](docs/report/figures/06-client-notifications.png) |
+| ![Association Telegram](docs/report/figures/05-client-telegram-link.png)<br><sub>*Génération d'un code temporaire à usage unique (15 min) pour lier le compte Telegram.*</sub> | ![Notifications](docs/report/figures/06-client-notifications.png)<br><sub>*Notification de décision consommée via Kafka avec déduplication sur `eventId`.*</sub> |
 
 ### Canaux conversationnels (Telegram MCP & Assistant IA)
 | Conversation Telegram | Assistant IA (`/bot`) |
 | :---: | :---: |
-| <img src="docs/report/figures/11-telegram-conversation.png" width="260" alt="Conversation Telegram" /> | ![Assistant IA](docs/report/figures/15-assistant-ia.png) |
+| <img src="docs/report/figures/11-telegram-conversation.png" width="260" alt="Conversation Telegram" /><br><sub>*Liaison `/link` vérifiée et appel MCP réel depuis `@Elhouanin8n_bot` (code et e-mails masqués).*</sub> | ![Assistant IA](docs/report/figures/15-assistant-ia.png)<br><sub>*Réponse streamée de `ebank-boot` (protégé JWT) interrogeant `customer-ms` via MCP.*</sub> |
 
 ### Espace Conseiller & Journal d'audit (Extension)
-![Tableau de bord conseiller](docs/report/figures/07-advisor-dashboard.png)
-![Journal d'audit](docs/report/figures/08-advisor-audit-journal.png)
+<p align="center">
+  <img src="docs/report/figures/07-advisor-dashboard.png" alt="Tableau de bord conseiller" /><br>
+  <sub>*Indicateurs consolidés (en attente, acceptées, refusées, délai moyen), filtres période/statut/canal et bouton de rejeu Kafka.*</sub>
+</p>
+
+<p align="center">
+  <img src="docs/report/figures/08-advisor-audit-journal.png" alt="Journal d'audit" /><br>
+  <sub>*Extension `audit-service` (`audit-group`) : trace immuable `CREATED` (`p2:0`) et `DECIDED` (`p2:1`) pour `CR-2026-536725`.*</sub>
+</p>
 
 ### Supervision (Eureka & Kafka UI)
 | Netflix Eureka | Kafka UI (`credit-events`) |
 | :---: | :---: |
-| ![Eureka](docs/report/figures/09-eureka-discovery.png) | ![Kafka UI](docs/report/figures/10-kafka-ui.png) |
+| ![Eureka](docs/report/figures/09-eureka-discovery.png)<br><sub>*Les 7 microservices Spring Boot enregistrés et à l'état `UP`.*</sub> | ![Kafka UI](docs/report/figures/10-kafka-ui.png)<br><sub>*Topic `credit-events` (3 partitions, mode KRaft) et messages enregistrés.*</sub> |
 
 ---
 
